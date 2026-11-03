@@ -54,6 +54,8 @@ public class HomeActivity extends Activity implements StageView.Host {
     private EditText cityEdit;
     private String loadingPhotoId;
     private boolean weatherBusy, weatherPending;
+    /** Se abrió una app desde aquí: al volver (con Atrás, sin pasar por Inicio) se empieza otra vez en la primera app. */
+    private boolean appLaunched;
     private long weatherLastTry;
 
     private final BroadcastReceiver ticks = new BroadcastReceiver() {
@@ -110,6 +112,7 @@ public class HomeActivity extends Activity implements StageView.Host {
         prefs.setVisible(true);
         if (prefs.reopenAt() != 0) prefs.setReopenAt(0); // ya estamos delante
         checkHomeService();
+        if (appLaunched) { appLaunched = false; stage.resetToHome(); }
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
         f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -293,6 +296,7 @@ public class HomeActivity extends Activity implements StageView.Host {
                 | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         try {
             startActivity(i);
+            appLaunched = true;
         } catch (Exception e) {
             Log.w(TAG, "no se pudo abrir " + a.pkg, e);
             stage.toast("No se pudo abrir " + a.label);

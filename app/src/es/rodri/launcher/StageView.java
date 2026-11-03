@@ -218,13 +218,17 @@ final class StageView extends View {
         if (!s.equals(weatherText)) { weatherText = s; invalidate(); }
     }
 
-    /** Botón Inicio (o volver a la pantalla): todo cerrado, en la fila. */
+    /**
+     * Botón Inicio (o volver de una app): todo cerrado, en la fila y con el foco en la PRIMERA app. Con "Más usadas"
+     * la fila se reordena al volver, así que conservar la posición dejaba el foco en otra app (petición del usuario).
+     */
     void resetToHome() {
         cancelHold();
         if (editingCity) { editingCity = false; }
         menu.clear();
         rowVisible = !prefs.is("row", "down");
         mode = rowMode();
+        di = 0;
         setCol = 0;
         gridScroll.snap(0);
         rebuildRow();
@@ -416,6 +420,7 @@ final class StageView extends View {
             else if (dir == 2) di = Math.max(0, Math.min(n - 1, di + 1));
             else if (dir == 3) { mode = Mode.TOP; ti = TOP_NAMES.length - 1; } // nunca empezar en "Google TV"
             else if (dir == 4) { if (g > 0) mode = Mode.GRID; }
+            else if (back && di > 0) di = 0; // Atrás: a la primera app de la fila
             else if (back && prefs.is("row", "down")) { rowVisible = false; mode = Mode.IDLE; }
         } else if (mode == Mode.GRID) {
             if (dir == 1) gi = Math.max(0, gi - 1);
