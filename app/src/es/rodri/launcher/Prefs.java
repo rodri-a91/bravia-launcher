@@ -28,11 +28,12 @@ final class Prefs {
         DEF.put("clock", "tl");       DEF.put("font", "ui");        DEF.put("wx", "off");
     }
 
-    private final SharedPreferences sp, uses;
+    private final SharedPreferences sp, uses, recent;
 
     Prefs(Context c) {
         sp = c.getSharedPreferences("launcher", Context.MODE_PRIVATE);
         uses = c.getSharedPreferences("usos", Context.MODE_PRIVATE);
+        recent = c.getSharedPreferences("recientes", Context.MODE_PRIVATE);
     }
 
     /** Valor de una opción; si lo guardado ya no es válido, vuelve al de por defecto. */
@@ -69,11 +70,17 @@ final class Prefs {
         if (f.remove(pkg)) setFavs(f);
     }
 
-    // ---------- "Más usadas": aperturas contadas por el propio launcher ----------
+    // ---------- "Más usadas" / "Más recientes": aperturas apuntadas por el propio launcher ----------
 
     int uses(String pkg) { return uses.getInt(pkg, 0); }
 
-    void countUse(String pkg) { uses.edit().putInt(pkg, uses.getInt(pkg, 0) + 1).apply(); }
+    /** Momento de la última apertura desde el launcher (0 = nunca). */
+    long lastUse(String pkg) { return recent.getLong(pkg, 0); }
+
+    void countUse(String pkg) {
+        uses.edit().putInt(pkg, uses.getInt(pkg, 0) + 1).apply();
+        recent.edit().putLong(pkg, System.currentTimeMillis()).apply();
+    }
 
     // ---------- ¿estaba el launcher a la vista? (para volver a él tras actualizar la app) ----------
 

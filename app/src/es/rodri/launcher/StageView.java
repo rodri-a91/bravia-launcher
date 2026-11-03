@@ -274,6 +274,11 @@ final class StageView extends View {
             final Map<String, Integer> u = new HashMap<>();
             for (AppRepo.App a : r) u.put(a.pkg, prefs.uses(a.pkg));
             Collections.sort(r, (x, y) -> u.get(y.pkg) - u.get(x.pkg)); // estable: empates en orden manual
+        } else if (prefs.is("order", "recent")) {
+            final Map<String, Long> t = new HashMap<>();
+            for (AppRepo.App a : r) t.put(a.pkg, prefs.lastUse(a.pkg));
+            // la última abierta primero; las que nunca se han abierto, al final en orden manual (orden estable)
+            Collections.sort(r, (x, y) -> Long.compare(t.get(y.pkg), t.get(x.pkg)));
         }
         row = r;
         di = Math.max(0, Math.min(di, row.size() - 1));
@@ -476,8 +481,9 @@ final class StageView extends View {
         menu.clear();
         final int shown = row.size(); // se cuentan las que se ven en la fila
         if (from == Mode.DOCK) { // fila: solo mover / quitar
-            boolean used = prefs.is("order", "used");
-            menu.add(new MenuItem(used ? "Mover (con orden «Más usadas» no se puede)" : "Mover", used, () -> mode = Mode.MOVE));
+            boolean auto = !prefs.is("order", "manual");
+            String orderName = prefs.is("order", "recent") ? "Más recientes" : "Más usadas";
+            menu.add(new MenuItem(auto ? "Mover (con orden «" + orderName + "» no se puede)" : "Mover", auto, () -> mode = Mode.MOVE));
             menu.add(new MenuItem("Quitar de la fila", shown <= 1, () -> {
                 removeFav(a.pkg); rebuildRow(); toast(a.label + " quitada de la fila");
             }));
