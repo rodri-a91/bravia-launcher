@@ -1,0 +1,344 @@
+[
+ {
+  "id": "w02",
+  "season": "winter",
+  "place": "Shirakawa-go nevado de noche",
+  "author": "Jordy Meow"
+ },
+ {
+  "id": "w03",
+  "season": "winter",
+  "place": "Bosque nevado bajo el Hotaka, Alpes japoneses",
+  "author": "663highland"
+ },
+ {
+  "id": "w04",
+  "season": "winter",
+  "place": "Amanohashidate con nieve, Kioto",
+  "author": "663highland"
+ },
+ {
+  "id": "w06",
+  "season": "winter",
+  "place": "Alpe di Siusi y el Sassolungo, Dolomitas",
+  "author": "Wolfgang Moroder"
+ },
+ {
+  "id": "w08",
+  "season": "winter",
+  "place": "Pinar nevado",
+  "author": "Aleks G"
+ },
+ {
+  "id": "w09",
+  "season": "winter",
+  "place": "Amanecer rosa en los Gorgany, Cárpatos",
+  "author": "Vitalii Bashkatov"
+ },
+ {
+  "id": "w10",
+  "season": "winter",
+  "place": "Taganay nevado, Urales",
+  "author": "Евгений774"
+ },
+ {
+  "id": "w11",
+  "season": "winter",
+  "place": "Castillo de Karlštejn, Chequia",
+  "author": "Radomír Šalda"
+ },
+ {
+  "id": "w12",
+  "season": "winter",
+  "place": "Aurora boreal sobre el Saana, Laponia",
+  "author": "WikiLucas00"
+ },
+ {
+  "id": "w13",
+  "season": "winter",
+  "place": "Kinkaku-ji nevado, Kioto",
+  "author": "Fukutaro"
+ },
+ {
+  "id": "w16",
+  "season": "winter",
+  "place": "Castillo de Matsumoto nevando",
+  "author": "Brian Jeffery Beggerly"
+ },
+ {
+  "id": "w18",
+  "season": "winter",
+  "place": "Ginkaku-ji, el Pabellón de Plata, nevado",
+  "author": "Norihiro Kataoka"
+ },
+ {
+  "id": "w19",
+  "season": "winter",
+  "place": "Ginzan Onsen de noche, Yamagata",
+  "author": "Eiji Kikuta (AG2016) from Sendai, Japan"
+ },
+ {
+  "id": "w20",
+  "season": "winter",
+  "place": "Castillo de Neuschwanstein nevado, Alemania",
+  "author": "Diego Delso"
+ },
+ {
+  "id": "w22",
+  "season": "winter",
+  "place": "Château Frontenac al atardecer, Quebec",
+  "author": "Wilfredor"
+ },
+ {
+  "id": "w23",
+  "season": "winter",
+  "place": "Quebec y el río San Lorenzo helado",
+  "author": "Bernard Gagnon"
+ },
+ {
+  "id": "w26",
+  "season": "winter",
+  "place": "Capilla de Jaszczurówka de noche, Zakopane",
+  "author": "Jakub T. Jankiewicz"
+ },
+ {
+  "id": "w27",
+  "season": "winter",
+  "place": "Capilla alpina sobre un mar de nubes, Austria",
+  "author": "Herbert Heim"
+ },
+ {
+  "id": "w28",
+  "season": "winter",
+  "place": "Catedral de Santa Sofía, Kiev",
+  "author": "Rbrechko"
+ },
+ {
+  "id": "w29",
+  "season": "winter",
+  "place": "Catedral Naval de Kronstadt, Rusia",
+  "author": "Nikolai Bulykin"
+ },
+ {
+  "id": "p01",
+  "season": "spring",
+  "place": "Vía entre cerezos en flor, parque Ashino",
+  "author": "掬茶"
+ },
+ {
+  "id": "p02",
+  "season": "spring",
+  "place": "Castillo de Tsu entre cerezos",
+  "author": "663highland"
+ },
+ {
+  "id": "p03",
+  "season": "spring",
+  "place": "Castillo de Himeji con cerezos",
+  "author": "Oren Rozen"
+ },
+ {
+  "id": "p08",
+  "season": "spring",
+  "place": "Campos de tulipanes, Alemania",
+  "author": "Tuxyso"
+ },
+ {
+  "id": "p09",
+  "season": "spring",
+  "place": "Hileras de tulipanes, Países Bajos",
+  "author": "Michielverbeek"
+ },
+ {
+  "id": "p11",
+  "season": "spring",
+  "place": "Pradera en el Parque Nacional de Banff, Canadá",
+  "author": "Dietmar Rabich"
+ },
+ {
+  "id": "p13",
+  "season": "spring",
+  "place": "Bosque de jacintos, Inglaterra",
+  "author": "Colin"
+ },
+ {
+  "id": "p14",
+  "season": "spring",
+  "place": "Río entre cerezos y el monte Hiei, Kioto",
+  "author": "Hahifuheho"
+ },
+ {
+  "id": "p15",
+  "season": "spring",
+  "place": "Almendros en flor, California",
+  "author": "Frank Schulenburg"
+ },
+ {
+  "id": "p17",
+  "season": "spring",
+  "place": "Amapolas junto a Cheomseongdae, Corea del Sur",
+  "author": "Basile Morin"
+ },
+ {
+  "id": "p18",
+  "season": "spring",
+  "place": "Camino entre campos de colza, Francia",
+  "author": "Hélène Rival"
+ },
+ {
+  "id": "p19",
+  "season": "spring",
+  "place": "Roble y colza en el Jura, Francia",
+  "author": "ZarlokX"
+ },
+ {
+  "id": "v02",
+  "season": "summer",
+  "place": "Playa de Hamasui, Hyogo",
+  "author": "Hashi photo"
+ },
+ {
+  "id": "v04",
+  "season": "summer",
+  "place": "Cabo Kamui, Hokkaido",
+  "author": "663highland"
+ },
+ {
+  "id": "v07",
+  "season": "summer",
+  "place": "Cascada de Gásadalur, Islas Feroe",
+  "author": "Ekrem Canli"
+ },
+ {
+  "id": "v08",
+  "season": "summer",
+  "place": "Saksun, Islas Feroe",
+  "author": "MiroRosa"
+ },
+ {
+  "id": "v09",
+  "season": "summer",
+  "place": "Lago Bled desde lo alto, Eslovenia",
+  "author": "Adiel lo"
+ },
+ {
+  "id": "v13",
+  "season": "summer",
+  "place": "Cascada Shirahige, Biei (Hokkaido)",
+  "author": "OKJaguar"
+ },
+ {
+  "id": "v14",
+  "season": "summer",
+  "place": "Manarola, Cinque Terre (Italia)",
+  "author": "Timothy A. Gonsalves"
+ },
+ {
+  "id": "v16",
+  "season": "summer",
+  "place": "Hallstatt, Austria",
+  "author": "C.Stadler/Bwag"
+ },
+ {
+  "id": "v19",
+  "season": "summer",
+  "place": "Tafjorden, Noruega",
+  "author": "Ximonic (Simo Räsänen)"
+ },
+ {
+  "id": "v21",
+  "season": "summer",
+  "place": "Bathala, Maldivas",
+  "author": "Gzzz"
+ },
+ {
+  "id": "v22",
+  "season": "summer",
+  "place": "Atardecer en La Digue, Seychelles",
+  "author": "Giles Laurent"
+ },
+ {
+  "id": "v25",
+  "season": "summer",
+  "place": "Phi Phi Leh, Tailandia",
+  "author": "Diego Delso"
+ },
+ {
+  "id": "v28",
+  "season": "summer",
+  "place": "Nido del Tigre (Paro Taktsang), Bután",
+  "author": "Nina R (editada por usuarios de Commons)"
+ },
+ {
+  "id": "o01",
+  "season": "autumn",
+  "place": "Kiyomizu-dera en otoño, Kioto",
+  "author": "Martin Falbisoner"
+ },
+ {
+  "id": "o03",
+  "season": "autumn",
+  "place": "Estanque de Eikan-dō, Kioto",
+  "author": "Martin Falbisoner"
+ },
+ {
+  "id": "o05",
+  "season": "autumn",
+  "place": "Túnel de arces rojos, Kobe",
+  "author": "663highland"
+ },
+ {
+  "id": "o06",
+  "season": "autumn",
+  "place": "Hierba susuki en Tonomine, Hyogo",
+  "author": "663highland"
+ },
+ {
+  "id": "o07",
+  "season": "autumn",
+  "place": "Castillo de Marienburg, Alemania",
+  "author": "GZagatta"
+ },
+ {
+  "id": "o09",
+  "season": "autumn",
+  "place": "Bosque rojo en Laponia",
+  "author": "Ximonic (Simo Räsänen)"
+ },
+ {
+  "id": "o10",
+  "season": "autumn",
+  "place": "Reflejos de otoño en Söderåsen, Suecia",
+  "author": "Auquamitzi"
+ },
+ {
+  "id": "o12",
+  "season": "autumn",
+  "place": "Loch Tummel, Escocia",
+  "author": "Eric Kilby"
+ },
+ {
+  "id": "o14",
+  "season": "autumn",
+  "place": "Haya dorada en otoño",
+  "author": "Markusmachtphotos"
+ },
+ {
+  "id": "o15",
+  "season": "autumn",
+  "place": "Cabañas junto al lago Mantojärvi, Laponia",
+  "author": "Ximonic (Simo Räsänen)"
+ },
+ {
+  "id": "o16",
+  "season": "autumn",
+  "place": "Castillo de Hohenzollern, Alemania",
+  "author": "A. Kniesel"
+ },
+ {
+  "id": "o17",
+  "season": "autumn",
+  "place": "Lago Bled en otoño, Eslovenia",
+  "author": "Petar Milošević"
+ }
+]

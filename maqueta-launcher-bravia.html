@@ -1,0 +1,874 @@
+<title>Launcher Bravia</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<style>
+/* Layout: a 1920x1080 TV stage scaled to fit, the photo picker underneath. The page stays dark on purpose (a TV in a dim room);
+   the launcher's own light/dark theme lives inside the stage. */
+:root {
+  --page: #0e1013;
+  --panel: #171a1f;
+  --line: #2a2f37;
+  --ink: #ece9e4;
+  --muted: #9a9ea6;
+  --accent: #f0c38e;
+  --ui: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --icon: 136px;
+  --glass-a: .16;
+  --blur: 28px;
+  --clock-font: var(--ui);
+  color-scheme: dark;
+}
+html, body { height: auto; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 var(--ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+header h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 75ch; }
+
+/* ---------- TV ---------- */
+.tv { position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #000;
+  border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 8px #050506, 0 30px 60px -20px rgba(0,0,0,.8); outline: none; }
+.tv:focus-visible { box-shadow: 0 0 0 8px #050506, 0 0 0 11px var(--accent); }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+  font-family: var(--ui); color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none;
+  --gc: 255,255,255; --lplus: 0; --fg: #fff; --sel-bg: rgba(255,255,255,.95); --sel-fg: #15171b; --soft: rgba(255,255,255,.14); }
+.stage.light { --lplus: .5; --fg: #15171b; --sel-bg: #15171b; --sel-fg: #fff; --soft: rgba(0,0,0,.08); }
+#bg, #photo { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+#photo { object-fit: cover; opacity: 0; transition: opacity .5s; }
+#photo.on { opacity: 1; }
+.shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 60%, rgba(0,0,0,.4) 100%); }
+
+/* glass: --gplus lets sheets and menus be a bit more opaque; light theme adds --lplus */
+.glass { background: rgba(var(--gc), calc(var(--glass-a) + var(--gplus, 0) + var(--lplus)));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%); backdrop-filter: blur(var(--blur)) saturate(170%);
+  border: 1.5px solid rgba(255,255,255,.26); color: var(--fg);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.35), 0 24px 60px -18px rgba(0,0,0,.45); }
+.stage:not(.light) .settings, .stage:not(.light) .menu { --gc: 16,18,22; --gplus: .5; }
+.solid .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(30,32,38); }
+.solid.light .glass { background: rgb(244,244,246); }
+
+/* clock + weather */
+.clock { position: absolute; text-shadow: 0 2px 24px rgba(0,0,0,.35); transition: all .35s ease; color: #fff; }
+.clock .t { font-family: var(--clock-font); font-weight: 300; font-size: 128px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.clock .d { font-size: 34px; font-weight: 500; opacity: .92; margin-top: 10px; letter-spacing: .01em; }
+.clock .wx { font-size: 30px; font-weight: 500; opacity: .9; margin-top: 8px; }
+.clock .wx:empty { display: none; }
+.clock.tl { left: 96px; top: 80px; text-align: left; }
+.clock.tr { right: 96px; top: 170px; text-align: right; }
+.clock.c  { left: 0; right: 0; top: 150px; text-align: center; }
+.clock.c .t { font-size: 220px; }
+.clock.c .d { font-size: 40px; margin-top: 14px; }
+.caption { position: absolute; right: 40px; bottom: 22px; font-size: 18px; opacity: .72; letter-spacing: .01em; text-shadow: 0 1px 6px rgba(0,0,0,.5); max-width: 900px; text-align: right; }
+
+/* top-right shortcuts */
+.top { position: absolute; top: 52px; right: 72px; display: flex; gap: 8px; padding: 9px; border-radius: 999px; z-index: 4; transition: opacity .3s; }
+.top .b { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; opacity: .9;
+  transition: background .2s, color .2s, transform .2s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.top .b svg { width: 30px; height: 30px; }
+.top .b.f { background: var(--sel-bg); color: var(--sel-fg); transform: scale(1.1); opacity: 1; }
+.top-tip { position: absolute; top: calc(100% + 14px); right: 0; padding: 9px 20px; border-radius: 999px; font-size: 22px; font-weight: 600;
+  white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-6px); transition: opacity .2s, transform .2s; }
+.top.on .top-tip { opacity: 1; transform: none; }
+
+/* dock */
+.dock-area { position: absolute; left: 0; right: 0; bottom: 70px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 96px;
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+.dock-area.pos-left { align-items: flex-start; }
+.dock-area.pos-right { align-items: flex-end; }
+.grid-open .dock-area, .row-hidden .dock-area, .set-open .dock-area { transform: translateY(60px); opacity: 0; pointer-events: none; }
+.set-open .top { opacity: 0; pointer-events: none; }
+.rowhint { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); font-size: 22px; font-weight: 600; opacity: 0; transition: opacity .3s;
+  display: flex; align-items: center; gap: 8px; text-shadow: 0 1px 8px rgba(0,0,0,.5); cursor: pointer; pointer-events: none; }
+.row-hidden:not(.set-open):not(.grid-open) .rowhint { opacity: .8; pointer-events: auto; }
+.rowhint svg, .more svg { width: 26px; height: 26px; }
+.dock { display: flex; gap: 30px; padding: 24px 30px; border-radius: 46px; position: relative; }
+.app { display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; position: relative; }
+.ic { width: var(--icon); height: var(--icon); border-radius: 26%; display: grid; place-items: center; text-align: center; color: #fff;
+  font-weight: 700; font-size: calc(var(--icon) * .36); letter-spacing: -.02em; line-height: 1.05;
+  box-shadow: 0 8px 22px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s; }
+.ic-banner .app .ic { width: calc(var(--icon) * 1.7); border-radius: 18px; font-size: calc(var(--icon) * .19); padding: 0 12px; }
+.ic-banner .dock .nm { display: none; }
+.ic-mono .ic { filter: grayscale(1) brightness(1.15); }
+.app.f .ic { transform: translateY(-14px) scale(1.14); box-shadow: 0 0 0 4px rgba(255,255,255,.95), 0 22px 40px -10px rgba(0,0,0,.6); }
+.app .nm { font-size: 22px; font-weight: 500; white-space: nowrap; }
+.labels-never .dock .nm, .labels-focus .dock .nm { display: none; }
+.tip { position: absolute; bottom: calc(100% + 14px); left: 0; transform: translateX(-50%); padding: 10px 22px; border-radius: 999px;
+  font-size: 24px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: left .22s cubic-bezier(.2,.8,.2,1); }
+.labels-always .tip, .labels-never .tip { display: none; }
+.more { font-size: 22px; font-weight: 600; opacity: .85; display: flex; align-items: center; gap: 10px; cursor: pointer; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+
+/* move mode */
+.app.moving .ic { animation: wob .5s ease-in-out infinite alternate; }
+.app.moving::before, .app.moving::after { position: absolute; top: calc(var(--icon) / 2 - 30px); font-size: 40px; font-weight: 700; opacity: .9; }
+.app.moving::before { content: "‹"; left: -30px; }
+.app.moving::after { content: "›"; right: -30px; }
+@keyframes wob { from { transform: translateY(-14px) scale(1.14) rotate(-2deg); } to { transform: translateY(-14px) scale(1.14) rotate(2deg); } }
+
+/* all apps sheet */
+.sheet { position: absolute; left: 120px; right: 120px; bottom: -900px; height: 800px; border-radius: 48px 48px 0 0;
+  padding: 50px 70px; transition: bottom .45s cubic-bezier(.2,.8,.2,1); --gplus: .12; overflow: hidden; }
+.grid-open .sheet { bottom: 0; }
+.sheet h2 { margin: 0 0 34px; font-size: 40px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+.sheet h2 span { font-size: 22px; font-weight: 500; opacity: .75; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 34px 20px; }
+.grid .app { --icon: 118px; }
+.grid .app.f .ic { transform: scale(1.12); }
+.star { position: absolute; top: -6px; right: 30px; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #1a1a1a;
+  display: grid; place-items: center; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+
+/* long-press menu */
+.menu { position: absolute; min-width: 420px; padding: 14px; border-radius: 30px; display: none; z-index: 6; }
+.menu.on { display: block; }
+.menu h3 { margin: 6px 18px 10px; font-size: 22px; font-weight: 600; opacity: .7; }
+.menu div { padding: 16px 22px; border-radius: 18px; font-size: 28px; font-weight: 500; cursor: pointer; }
+.menu div.f { background: var(--sel-bg); color: var(--sel-fg); }
+.menu div.off { opacity: .45; }
+
+/* launcher settings: side sheet, categories + options */
+.settings { position: absolute; top: 0; right: 0; bottom: 0; width: 1180px; border-radius: 0; border-width: 0 0 0 1.5px; z-index: 5;
+  display: grid; grid-template-columns: 390px 1fr; transform: translateX(105%); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+.set-open .settings { transform: none; }
+.cats { padding: 84px 22px 60px 40px; border-right: 1px solid rgba(127,127,127,.25); display: flex; flex-direction: column; gap: 6px; }
+.cats h2 { font-size: 30px; font-weight: 600; margin: 0 0 26px 20px; }
+.cat { padding: 16px 22px; border-radius: 18px; font-size: 28px; font-weight: 500; cursor: pointer; opacity: .78; }
+.cat.sel { opacity: 1; background: var(--soft); font-weight: 600; }
+.cat.f, .opt-row.f, .cred.f { background: var(--sel-bg); color: var(--sel-fg); opacity: 1; }
+.opts { padding: 84px 56px 50px 40px; display: flex; flex-direction: column; min-height: 0; }
+.opts h3 { font-size: 20px; font-weight: 700; opacity: .65; margin: 6px 0 22px 24px; text-transform: uppercase; letter-spacing: .08em; }
+#optList { display: flex; flex-direction: column; gap: 6px; overflow: hidden; flex: 1; min-height: 0; }
+.opt-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 18px 24px; border-radius: 18px; font-size: 28px; cursor: pointer; }
+.opt-row .val { opacity: .75; font-weight: 600; white-space: nowrap; }
+.opt-row.f .val { opacity: 1; }
+.opt-row input { font: 600 26px var(--ui); padding: 6px 14px; border-radius: 12px; border: 2px solid currentColor; background: transparent; color: inherit; width: 400px; }
+.help { margin-top: 18px; padding: 18px 24px 0; border-top: 1px solid rgba(127,127,127,.25); font-size: 22px; line-height: 1.45; opacity: .82; min-height: 110px; }
+.cred { padding: 10px 22px; border-radius: 14px; font-size: 21px; }
+.cred span { display: block; opacity: .7; font-size: 18px; }
+
+#launch { position: absolute; z-index: 8; pointer-events: none; opacity: 0; border-radius: 30px; }
+.toast { position: absolute; top: 60px; left: 50%; transform: translate(-50%, -30px); opacity: 0; padding: 18px 34px; border-radius: 999px;
+  font-size: 28px; font-weight: 600; transition: all .3s; pointer-events: none; z-index: 9; white-space: nowrap; }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
+
+/* ---------- page ---------- */
+.keys { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; }
+.keys kbd { font: 600 12px var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 6px; padding: 1px 7px; margin-right: 4px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: 500 14px var(--ui); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.seg button:focus-visible, .reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; color: var(--muted); font-size: 14px; }
+.foot p { margin: 0; max-width: 75ch; }
+.reset { font: 500 14px var(--ui); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+
+/* proposed backgrounds */
+.gal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.gal-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; align-items: center; }
+.gal h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.gal h2 small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+.gal p { margin: 0; color: var(--muted); font-size: 14px; max-width: 80ch; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.th { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); background: #000; cursor: pointer; min-width: 0; }
+.th img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: opacity .2s, filter .2s; }
+.th.cur { border-color: var(--accent); }
+.th.out img { opacity: .35; filter: grayscale(1); }
+.th .cap { font-size: 12px; line-height: 1.35; padding: 6px 8px 8px; background: var(--panel); color: var(--ink); }
+.th .cap span { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th .tags { position: absolute; top: 6px; left: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.th .tags span { font-size: 11px; font-weight: 700; background: rgba(0,0,0,.62); color: #fff; padding: 2px 8px; border-radius: 999px; }
+.th .tags .nw { background: #b7791f; }
+.th .votes { position: absolute; top: 6px; right: 6px; display: flex; gap: 5px; }
+.th .votes button { width: 32px; height: 32px; border-radius: 50%; border: 0; font: 700 15px var(--ui); cursor: pointer; background: rgba(0,0,0,.6); color: #fff; }
+.th .votes button.yes[aria-pressed="true"] { background: #2f9e5a; }
+.th .votes button.no[aria-pressed="true"] { background: #c0392b; }
+.th .votes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sum { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.sum textarea { font: 13px/1.5 ui-monospace, Consolas, monospace; width: 100%; min-height: 96px; resize: vertical; background: #0b0d10; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-sizing: border-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Maqueta del launcher</h1>
+    <p>Haz clic en la pantalla y usa el teclado como si fuera el mando. Los ajustes del launcher están dentro de la tele: pulsa ↑ desde la fila y entra en el último icono de arriba a la derecha.</p>
+  </header>
+
+  <div class="tv" id="tv" tabindex="0" aria-label="Pantalla de la TV">
+    <div class="stage labels-focus" id="stage">
+      <canvas id="bg" width="1920" height="1080"></canvas>
+      <img id="photo" alt="">
+      <div class="shade"></div>
+      <div class="clock tl" id="clock"><div class="t" id="time">--:--</div><div class="d" id="date"></div><div class="wx" id="wx"></div></div>
+      <div class="top glass" id="top">
+        <div class="b" data-t="0" aria-label="Google TV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <div class="b" data-t="1" aria-label="Ajustes de red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0"/><circle cx="12" cy="19.6" r=".9" fill="currentColor"/></svg></div>
+        <div class="b" data-t="2" aria-label="Ajustes de la TV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.830l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.830l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+        <div class="b" data-t="3" aria-label="Ajustes del launcher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div>
+        <div class="top-tip glass" id="topTip"></div>
+      </div>
+      <div class="dock-area" id="dockArea">
+        <div class="dock glass" id="dock"></div>
+        <div class="more" id="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>Todas las apps</div>
+      </div>
+      <div class="rowhint" id="rowhint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>Tus apps</div>
+      <div class="sheet glass" id="sheet"><h2>Todas las apps <span id="close">Cerrar</span></h2><div class="grid" id="grid"></div></div>
+      <div class="settings glass" id="settings">
+        <div class="cats" id="cats"></div>
+        <div class="opts"><h3 id="optTitle"></h3><div id="optList"></div><div class="help" id="optHelp"></div></div>
+      </div>
+      <div class="menu glass" id="menu"></div>
+      <div id="launch"></div>
+      <div class="toast glass" id="toast"></div>
+      <div class="caption" id="caption"></div>
+    </div>
+  </div>
+
+  <div class="keys">
+    <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>moverse</span>
+    <span><kbd>Intro</kbd>abrir</span>
+    <span><kbd>Intro</kbd> mantenido: opciones de la app</span>
+    <span><kbd>↑</kbd> desde la fila: iconos de arriba</span>
+    <span>En ajustes, <kbd>←</kbd><kbd>→</kbd> cambian el valor</span>
+    <span><kbd>Esc</kbd>volver</span>
+    <span>En el móvil: toca para abrir, mantén pulsado para opciones.</span>
+  </div>
+
+  <section class="gal" aria-labelledby="galTitle">
+    <div class="gal-head">
+      <h2 id="galTitle">Fondos propuestos<small id="galCount"></small></h2>
+      <div class="seg" data-k="season" id="galTabs">
+        <button data-v="winter">Invierno</button><button data-v="spring">Primavera</button><button data-v="summer">Verano</button><button data-v="autumn">Otoño</button></div>
+    </div>
+    <p>Toca una foto para verla de fondo en la tele. Marca <b>✓</b> las que te gusten y <b>✗</b> las que no quieras. En la app sale una foto de la estación cada día (o con la frecuencia que elijas en ajustes), y las marcadas con ✗ no aparecerán. Todas son fotos libres de Wikimedia Commons; debajo de cada una tienes autor y licencia.</p>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="sum"><label for="sumTxt">Tu selección (copia este texto y pégamelo en el chat):</label><textarea id="sumTxt" readonly></textarea></div>
+  </section>
+
+  <div class="foot">
+    <p>Los iconos son marcadores; en la TV saldrán los iconos y banners reales de cada app. El tiempo es de mentira en la maqueta.</p>
+    <button class="reset" id="reset">Restablecer ajustes</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Apps installed on the user's Bravia (from the ADB package list), with placeholder icons. sys = can't be uninstalled.
+  var APPS = [
+    { id: "netflix", name: "Netflix", c: "#c8161e", m: "N" },
+    { id: "youtube", name: "YouTube", c: "#e5162a", m: "YT" },
+    { id: "disney", name: "Disney+", c: "#10306e", m: "D+" },
+    { id: "movistar", name: "Movistar Plus+", c: "#0b8fd9", m: "M+" },
+    { id: "prime", name: "Prime Video", c: "#1f7fd1", m: "PV" },
+    { id: "tv", name: "TV", c: "#353a45", m: "TV", sys: true },
+    { id: "max", name: "Max", c: "#1c35c9", m: "max" },
+    { id: "atres", name: "Atresplayer", c: "#e8620c", m: "A3" },
+    { id: "sky", name: "SkyShowtime", c: "#20232b", m: "SS" },
+    { id: "filmin", name: "Filmin", c: "#c9124a", m: "F" },
+    { id: "spotify", name: "Spotify", c: "#17a34a", m: "S" },
+    { id: "plex", name: "Plex", c: "#c98b0b", m: "P" },
+    { id: "twitch", name: "Twitch", c: "#7a3be0", m: "T" },
+    { id: "appletv", name: "Apple TV", c: "#2a2a2e", m: "tv" },
+    { id: "telemadrid", name: "Telemadrid", c: "#b5121b", m: "TM" },
+    { id: "onetoro", name: "ONETORO", c: "#6b1d1d", m: "OT" },
+    { id: "play", name: "Play Store", c: "#2e3440", m: "▶", sys: true },
+    { id: "settings", name: "Ajustes", c: "#454b57", m: "⚙", sys: true }
+  ];
+  var byId = {}; APPS.forEach(function (a) { byId[a.id] = a; });
+  var SORTED = APPS.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "es"); });
+  var MAX_FAVS = 6, COLS = 6, HOLD_MS = 550;
+
+  var TOP = [
+    { name: "Google TV", msg: "Abriendo Google TV… (Inicio te devuelve aquí)" },
+    { name: "Ajustes de red", msg: "Abriendo los ajustes de red y wifi…" },
+    { name: "Ajustes de la TV", msg: "Abriendo los ajustes de la TV…" },
+    { name: "Ajustes del launcher", open: true }
+  ];
+
+  var DEF = { favs: ["netflix", "youtube", "disney", "movistar", "prime", "tv"], season: "auto", clock: "tl", font: "ui", size: "m", labels: "focus",
+    glass: "frosted", theme: "auto", anim: "on", every: "day", order: "manual", iconStyle: "color", pos: "center", row: "always",
+    wx: "off", city: "", uses: {}, votes: {}, preview: null };
+
+  // Proposed backgrounds: free-licence photos from Wikimedia Commons, files in fondos/<id>.webp (1280x720).
+  var PHOTOS = [
+    {"id": "w01", "s": "winter", "jp": true, "place": "Monte Fuji al atardecer desde el lago Kawaguchi", "by": "Romain Guy from San Francisco, USA", "lic": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Mount_Fuji_at_sunset,_March_2025.jpg"},
+    {"id": "w02", "s": "winter", "jp": true, "place": "Shirakawa-go nevado de noche", "by": "Jordy Meow", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Shirakawago.jpg"},
+    {"id": "w03", "s": "winter", "jp": true, "place": "Bosque nevado bajo el Hotaka, Alpes japoneses", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Hotakadake_Takayama01j3872.jpg"},
+    {"id": "w04", "s": "winter", "jp": true, "place": "Amanohashidate con nieve, Kioto", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Amanohashidate_view_from_Kasamatsu_Park01s3s4410.jpg"},
+    {"id": "w05", "s": "winter", "jp": false, "place": "Capilla del paso Falzarego, Dolomitas", "by": "Wolfgang Moroder", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Cappella_Passo_Falzarego_Sass_Stria.jpg"},
+    {"id": "w06", "s": "winter", "jp": false, "place": "Alpe di Siusi y el Sassolungo, Dolomitas", "by": "Wolfgang Moroder", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Mont_de_S%C3%ABuc_Seiser_Alm_Montes_de_Gherd%C3%ABina.jpg"},
+    {"id": "w07", "s": "winter", "jp": false, "place": "Val Gardena, Dolomitas", "by": "Wolfgang Moroder", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Sas_dla_Biesces_Val_Gralba_Tores_de_Murfr%C3%ABit.jpg"},
+    {"id": "w08", "s": "winter", "jp": false, "place": "Pinar nevado", "by": "Aleks G", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Russia._Moscow_Region._Winter_pine_wood,_lake_Kratovskoe_area.JPG"},
+    {"id": "w09", "s": "winter", "jp": false, "place": "Amanecer rosa en los Gorgany, Cárpatos", "by": "Vitalii Bashkatov", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:%D0%A0%D0%BE%D0%B6%D0%B5%D0%B2%D0%B8%D0%B9_%D1%80%D0%B0%D0%BD%D0%BE%D0%BA_%D0%B2_%D2%90%D0%BE%D1%80%D2%91%D0%B0%D0%BD%D0%B0%D1%85.jpg"},
+    {"id": "w10", "s": "winter", "jp": false, "place": "Taganay nevado, Urales", "by": "Евгений774", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:%D0%97%D0%B8%D0%BC%D0%BD%D0%B8%D0%B9_%D0%A2%D0%B0%D0%B3%D0%B0%D0%BD%D0%B0%D0%B9.jpg"},
+    {"id": "w11", "s": "winter", "jp": false, "place": "Castillo de Karlštejn, Chequia", "by": "Radomír Šalda", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Karl%C5%A1tejn_in_winter.jpg"},
+    {"id": "w12", "s": "winter", "jp": false, "place": "Aurora boreal sobre el Saana, Laponia", "by": "WikiLucas00", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Saana_fell.jpg"},
+    {"id": "p01", "s": "spring", "jp": true, "place": "Vía entre cerezos en flor, parque Ashino", "by": "掬茶", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Rail_tracks_and_cherry_trees_in_Ashino_Park.jpg"},
+    {"id": "p02", "s": "spring", "jp": true, "place": "Castillo de Tsu entre cerezos", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:140405_Tsu_Castle_Tsu_MIe_pref_Japan01s.jpg"},
+    {"id": "p03", "s": "spring", "jp": true, "place": "Castillo de Himeji con cerezos", "by": "Oren Rozen", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Japan_040416_Himeji_Castle_005.jpg"},
+    {"id": "p04", "s": "spring", "jp": true, "place": "Tren entre cerezos, línea Fujikyu", "by": "MaedaAkihiko", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Fujikyu-Series8500_Cherry.jpg"},
+    {"id": "p05", "s": "spring", "jp": true, "place": "Monte Fuji desde el parque Arakurayama", "by": "Ximonic (Simo Räsänen)", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:View_towards_Mount_Fuji_from_Arakurayama_Sengen_Park_in_Fujiyoshida,_Yamanashi,_Japan,_2024_May_-_2.jpg"},
+    {"id": "p06", "s": "spring", "jp": true, "place": "Monte Fuji sobre un mar de nubes", "by": "Σ64", "lic": "CC BY 3.0", "url": "https://commons.wikimedia.org/wiki/File:Mt.Fuji_from_Mt.Yatsugatake_08.jpg"},
+    {"id": "p07", "s": "spring", "jp": true, "place": "Lago Kurobe y montañas con nieve de primavera", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Lake_Kurobe01s4592.jpg"},
+    {"id": "p08", "s": "spring", "jp": false, "place": "Campos de tulipanes, Alemania", "by": "Tuxyso", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Tulpenfelder-Neuss-Kapellen-01-2016.jpg"},
+    {"id": "p09", "s": "spring", "jp": false, "place": "Hileras de tulipanes, Países Bajos", "by": "Michielverbeek", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Noordwijkerhout,_veld_met_tulpen_aan_de_Oosterduinen_IMG_9003_2021-04-27_13.04.jpg"},
+    {"id": "p10", "s": "spring", "jp": false, "place": "Prado florido en los Alpes de Carintia", "by": "Johann Jaritz", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Hohenthurn_Blick_zum_Oisternig_Ost-Ansicht_16052017_8461.jpg"},
+    {"id": "p11", "s": "spring", "jp": false, "place": "Pradera en el Parque Nacional de Banff, Canadá", "by": "Dietmar Rabich", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Banff_National_Park_(AB,_Canada),_Bankhead,_Lower_Bankhead,_Blick_auf_Mt_Astley_--_2022_--_2217.jpg"},
+    {"id": "p12", "s": "spring", "jp": true, "place": "Cerezo Somei Yoshino en flor", "by": "Xicotencatl", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Cherry_Blossoms_UBC.JPG"},
+    {"id": "v01", "s": "summer", "jp": true, "place": "Playa de Takenohama, Hyogo", "by": "Hashi photo", "lic": "CC BY 3.0", "url": "https://commons.wikimedia.org/wiki/File:Takeno-hama_Beach_Toyooka_Hyogo.jpg"},
+    {"id": "v02", "s": "summer", "jp": true, "place": "Playa de Hamasui, Hyogo", "by": "Hashi photo", "lic": "CC BY 3.0", "url": "https://commons.wikimedia.org/wiki/File:Hamasui_Beach_Toyooka_Hyogo.jpg"},
+    {"id": "v03", "s": "summer", "jp": true, "place": "Lagos de Shiretoko, Hokkaido", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:140829_Ichiko_of_Shiretoko_Goko_Lakes_Hokkaido_Japan01s5.jpg"},
+    {"id": "v04", "s": "summer", "jp": true, "place": "Cabo Kamui, Hokkaido", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:130823_Cape_Kamui_Shakotan_Hokkaido_Japan06s3.jpg"},
+    {"id": "v05", "s": "summer", "jp": true, "place": "Castillo de Matsumoto", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Matsumoto_castle01s2048.jpg"},
+    {"id": "v06", "s": "summer", "jp": true, "place": "Playa de la isla Iriomote, Okinawa", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Hoshizuna-no-hama_Iriomote_Island02bs3s4500.jpg"},
+    {"id": "v07", "s": "summer", "jp": false, "place": "Cascada de Gásadalur, Islas Feroe", "by": "Ekrem Canli", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:M%C3%BAlafossur2.jpg"},
+    {"id": "v08", "s": "summer", "jp": false, "place": "Saksun, Islas Feroe", "by": "MiroRosa", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Saksun,_Faroe_Islands.jpg"},
+    {"id": "v09", "s": "summer", "jp": false, "place": "Lago Bled desde lo alto, Eslovenia", "by": "Adiel lo", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Bled_Overview.JPG"},
+    {"id": "v10", "s": "summer", "jp": false, "place": "Prados bajo el grupo del Sella, Dolomitas", "by": "Wolfgang Moroder", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Frea_pass_Sella_group_Dolomites.jpg"},
+    {"id": "v11", "s": "summer", "jp": false, "place": "Valle verde en las Dolomitas", "by": "Wolfgang Moroder", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Plan_y_lech_de_Ciamp%C3%ABi_y_Sassongher_Val_Badia.jpg"},
+    {"id": "v12", "s": "summer", "jp": false, "place": "Tre Cime di Lavaredo entre nubes", "by": "Wolfgang Moroder", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Drei_Zinnen_Tre_Cime_di_Lavaredo_Dolomites.jpg"},
+    {"id": "o01", "s": "autumn", "jp": true, "place": "Kiyomizu-dera en otoño, Kioto", "by": "Martin Falbisoner", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-02.jpg"},
+    {"id": "o02", "s": "autumn", "jp": true, "place": "Kinkaku-ji, el Pabellón Dorado, Kioto", "by": "Martin Falbisoner", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Kinkaku-ji_in_November_2016_-01.jpg"},
+    {"id": "o03", "s": "autumn", "jp": true, "place": "Estanque de Eikan-dō, Kioto", "by": "Martin Falbisoner", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Eikan-do_Zenrin-ji,_November_2016_-03.jpg"},
+    {"id": "o04", "s": "autumn", "jp": true, "place": "Jardín Kenroku-en, Kanazawa", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:131109_Kenrokuen_Kanazawa_Ishikawa_pref_Japan01s3.jpg"},
+    {"id": "o05", "s": "autumn", "jp": true, "place": "Túnel de arces rojos, Kobe", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Tudumi-ga-taki_Park_Kobe05n4272.jpg"},
+    {"id": "o06", "s": "autumn", "jp": true, "place": "Hierba susuki en Tonomine, Hyogo", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Tonomine_highland_Kamikawa_Hyogo_pref_Japan07n.jpg"},
+    {"id": "o07", "s": "autumn", "jp": false, "place": "Castillo de Marienburg, Alemania", "by": "GZagatta", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Schloss_Marienburg_im_herbstlichen_Abendlicht.jpg"},
+    {"id": "o08", "s": "autumn", "jp": false, "place": "El Watzmann sobre la niebla, Baviera", "by": "Jörg Braukmann", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Watzmann_(Stangga%C3%9F).jpg"},
+    {"id": "o09", "s": "autumn", "jp": false, "place": "Bosque rojo en Laponia", "by": "Ximonic (Simo Räsänen)", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Foliage_in_autumn_colors_at_Kellostapuli_in_Kolari,_Lapland,_Finland,_2021_September.jpg"},
+    {"id": "o10", "s": "autumn", "jp": false, "place": "Reflejos de otoño en Söderåsen, Suecia", "by": "Auquamitzi", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Sk%C3%A4ralid_in_S%C3%B6der%C3%A5sen_National_Park_121020_01.jpg"},
+    {"id": "o11", "s": "autumn", "jp": false, "place": "Alerces dorados y el Cervino, Suiza", "by": "Roy Egloff", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:CH.VS.Zermatt_Sunnegga_Grindjisee_Matterhorn_9034_16x9-R_16K.jpg"},
+    {"id": "o12", "s": "autumn", "jp": false, "place": "Loch Tummel, Escocia", "by": "Eric Kilby", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Foggy_Reflections_-_Loch_Tummel.jpg"},
+    {"id": "v13", "s": "summer", "jp": true, "place": "Cascada Shirahige, Biei (Hokkaido)", "by": "OKJaguar", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Shirahige_Falls,_Biei_River,_Hokkaido,_Japan.jpg"},
+    {"id": "v14", "s": "summer", "jp": false, "place": "Manarola, Cinque Terre (Italia)", "by": "Timothy A. Gonsalves", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Manarola_NW_Cinque_Terre_Sep23_A7C_07233.jpg"},
+    {"id": "v15", "s": "summer", "jp": false, "place": "Praia da Marinha, Algarve (Portugal)", "by": "Tobi 87", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Praia_da_Marinha-Algarve-Portugal.jpg"},
+    {"id": "v16", "s": "summer", "jp": false, "place": "Hallstatt, Austria", "by": "C.Stadler/Bwag", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Nordansicht.JPG"},
+    {"id": "v17", "s": "summer", "jp": false, "place": "Cascadas de los lagos de Plitvice, Croacia", "by": "Tesla Delacroix", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Plitvice_Lakes1.jpg"},
+    {"id": "v18", "s": "summer", "jp": false, "place": "Fiordo con epilobios en Senja, Noruega", "by": "Ximonic (Simo Räsänen)", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:View_to_Sifjorden_from_Sifjord,_Senja,_Troms,_Norway_in_2014_August.jpg"},
+    {"id": "v19", "s": "summer", "jp": false, "place": "Tafjorden, Noruega", "by": "Ximonic (Simo Räsänen)", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:View_to_Tafjorden,_Fjord,_Norway,_2019_July.jpg"},
+    {"id": "v20", "s": "summer", "jp": false, "place": "Thudufushi, Maldivas", "by": "Martin Falbisoner", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Diamonds_Thudufushi_Beach_and_Water_Villas,_May_2017_-08.jpg"},
+    {"id": "v21", "s": "summer", "jp": false, "place": "Bathala, Maldivas", "by": "Gzzz", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg"},
+    {"id": "v22", "s": "summer", "jp": false, "place": "Atardecer en La Digue, Seychelles", "by": "Giles Laurent", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:198_Granite_rock_in_La_Digue_Island_at_sunset_Photo_by_Giles_Laurent.jpg"},
+    {"id": "v23", "s": "summer", "jp": false, "place": "Anse Source d'Argent, La Digue (Seychelles)", "by": "NorbertNagel", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Anse_Source_d%27Argent_-_La_Digue_-_Seychelles_-_03.jpg"},
+    {"id": "v24", "s": "summer", "jp": false, "place": "Bahía de Bacuit, El Nido (Filipinas)", "by": "Vyacheslav Argenberg", "lic": "CC BY 4.0", "url": "https://commons.wikimedia.org/wiki/File:Limestone_island_in_Bacuit_Bay,_El_Nido,_Palawan,_Philippines.jpg"},
+    {"id": "v25", "s": "summer", "jp": false, "place": "Phi Phi Leh, Tailandia", "by": "Diego Delso", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Isla_Phi_Phi_Lay,_Tailandia,_2013-08-19,_DD_04.JPG"},
+    {"id": "v26", "s": "summer", "jp": true, "place": "Bahía de Kabira, Ishigaki (Okinawa)", "by": "663highland", "lic": "CC BY 2.5", "url": "https://commons.wikimedia.org/wiki/File:Kabira_Bay_Ishigaki_Island40bs3s4592.jpg"},
+    {"id": "v27", "s": "summer", "jp": false, "place": "Isla Havelock, islas Andamán (India)", "by": "Vyacheslav Argenberg", "lic": "CC BY 4.0", "url": "https://commons.wikimedia.org/wiki/File:Havelock_Island,_Mangrove_tree_on_the_beach,_Andaman_Islands.jpg"},
+    {"id": "v28", "s": "summer", "jp": false, "place": "Nido del Tigre (Paro Taktsang), Bután", "by": "Nina R (editada por usuarios de Commons)", "lic": "CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Paro_Taktsang,_Bhutan_(edited).jpg"},
+    {"id": "v29", "s": "summer", "jp": false, "place": "Nido del Tigre entre la niebla, Bután", "by": "Bernard Gagnon", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Taktsang_Monastery,_Bhutan_01.jpg"},
+    {"id": "v30", "s": "summer", "jp": false, "place": "Nido del Tigre con cielo azul, Bután", "by": "Arian Zwegers from Brussels, Belgium", "lic": "CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Paro,_Taktsang_Goemba_(Tiger%27s_Nest)_(15841919411).jpg"},
+    {"id": "p13", "s": "spring", "jp": false, "place": "Bosque de jacintos, Inglaterra", "by": "Colin", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Pryor%27s_Wood_Bluebells_2017-04-26-4.jpg"},
+    {"id": "p14", "s": "spring", "jp": true, "place": "Río entre cerezos y el monte Hiei, Kioto", "by": "Hahifuheho", "lic": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Mt_Hiei_with_Cherry_Blossom.JPG"},
+    {"id": "p15", "s": "spring", "jp": false, "place": "Almendros en flor, California", "by": "Frank Schulenburg", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Almond_Blossom_in_Butte_County_(2025)-104A8325.jpg"},
+    {"id": "p16", "s": "spring", "jp": false, "place": "Campo de amapolas", "by": "Екатерина Борисова", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Legendary_poppy_field_in_Pavy_17.jpg"},
+    {"id": "p17", "s": "spring", "jp": false, "place": "Amapolas junto a Cheomseongdae, Corea del Sur", "by": "Basile Morin", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Field_of_Iceland_poppies_in_the_flower_garden_near_Cheomseongdae_Observatory_in_Gyeongju_South_Korea.jpg"},
+    {"id": "p18", "s": "spring", "jp": false, "place": "Camino entre campos de colza, Francia", "by": "Hélène Rival", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Ste_Anne_Perspective.jpg"},
+    {"id": "p19", "s": "spring", "jp": false, "place": "Roble y colza en el Jura, Francia", "by": "ZarlokX", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Ch%C3%AAne,_colza,_Jura_(horizontal).jpg"},
+    {"id": "o13", "s": "autumn", "jp": true, "place": "Puente Togetsu-kyō, Arashiyama (Kioto)", "by": "Basile Morin", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Togetsu-kyo_bridge_at_dusk,_Kyoto,_Japan.jpg"},
+    {"id": "o14", "s": "autumn", "jp": false, "place": "Haya dorada en otoño", "by": "Markusmachtphotos", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Fagus_sylvatica_with_autumn_leaf_color_in_Biosph%C3%A4renreservat_Rh%C3%B6n_-_Still.jpg"},
+    {"id": "o15", "s": "autumn", "jp": false, "place": "Cabañas junto al lago Mantojärvi, Laponia", "by": "Ximonic (Simo Räsänen)", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Utsjoki_parish_village_by_lake_Mantoj%C3%A4rvi_in_Utsjoki,_Lapland,_Finland,_2021_September.jpg"},
+    {"id": "o16", "s": "autumn", "jp": false, "place": "Castillo de Hohenzollern, Alemania", "by": "A. Kniesel", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Burg_Hohenzollern_ak.jpg"},
+    {"id": "o17", "s": "autumn", "jp": false, "place": "Lago Bled en otoño, Eslovenia", "by": "Petar Milošević", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Blejsko_jezero_(Lake_Bled_in_autumn).jpg"},
+    {"id": "w13", "s": "winter", "jp": true, "place": "Kinkaku-ji nevado, Kioto", "by": "Fukutaro", "lic": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Kinkaku-Snow-6.jpg", "n": true},
+    {"id": "w14", "s": "winter", "jp": true, "place": "Kinkaku-ji con nieve y cielo azul, Kioto", "by": "Hiroaki Kaneko", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:%E5%86%A0%E9%9B%AA%E3%81%AE%E9%87%91%E9%96%A3%E5%AF%BA_(Kinkaku-ji_covered_with_snow)_19_Jan,_2014_-_panoramio.jpg", "n": true},
+    {"id": "w15", "s": "winter", "jp": true, "place": "Kiyomizu-dera bajo la nieve, Kioto", "by": "애콜라이트", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Kiyomizudera_Snow.JPG", "n": true},
+    {"id": "w16", "s": "winter", "jp": true, "place": "Castillo de Matsumoto nevando", "by": "Brian Jeffery Beggerly", "lic": "CC BY 2.0", "url": "https://commons.wikimedia.org/wiki/File:Kasteel_van_Matsumoto_in_de_sneeuw,_-7_februari_2014_a.jpg", "n": true},
+    {"id": "w17", "s": "winter", "jp": true, "place": "Puerta del castillo de Hirosaki de noche", "by": "掬茶", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Minami-uchimon_Gate,_Hirosaki_Castle_at_night.jpg", "n": true},
+    {"id": "w18", "s": "winter", "jp": true, "place": "Ginkaku-ji, el Pabellón de Plata, nevado", "by": "Norihiro Kataoka", "lic": "CC BY-SA 2.0", "url": "https://commons.wikimedia.org/wiki/File:Ginkakuji_temple_in_snow_-_Feb_14,_2014_(1).jpg", "n": true},
+    {"id": "w19", "s": "winter", "jp": true, "place": "Ginzan Onsen de noche, Yamagata", "by": "Eiji Kikuta (AG2016) from Sendai, Japan", "lic": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Ginzan_Onsen_Noto-ya_Ryokan_with_a_sign_of_founder,_Kido_Sasaemon,_in_Hanazawa,_Yamagata_(%E5%B1%B1%E5%BD%A2%E7%9C%8C%E9%8A%80%E5%B1%B1%E6%B8%A9%E6%B3%89_%E8%83%BD%E7%99%BB%E5%B1%8B%E6%97%85%E9%A4%A8_%E3%81%A8_%E5%89%B5%E6%A5%AD%E8%80%85%E3%83%BB%E6%9C%A8%E6%88%B8%E4%BD%90%E5%B7%A6%E3%82%A8%E9%96%80%E3%81%AE%E5%A4%A7%E7%9C%8B%E6%9D%BF)_(2015-03-07_by_Eiji_Kikuta_@Pixabay_1366872).jpg", "n": true},
+    {"id": "w20", "s": "winter", "jp": false, "place": "Castillo de Neuschwanstein nevado, Alemania", "by": "Diego Delso", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Neuschwanstein,_Schwangau,_Alemania,_2015-02-15,_DD_28.JPG", "n": true},
+    {"id": "w21", "s": "winter", "jp": false, "place": "Torres de la muralla de Tallin, Estonia", "by": "Abrget47j", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Tornide_v%C3%A4ljak_2014.jpg", "n": true},
+    {"id": "w22", "s": "winter", "jp": false, "place": "Château Frontenac al atardecer, Quebec", "by": "Wilfredor", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Frontenac_after_a_freezing_rain_day_in_Quebec_city.jpg", "n": true},
+    {"id": "w23", "s": "winter", "jp": false, "place": "Quebec y el río San Lorenzo helado", "by": "Bernard Gagnon", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Quebec_City_01.jpg", "n": true},
+    {"id": "w24", "s": "winter", "jp": false, "place": "Sacra di San Michele entre la nieve, Italia", "by": "Elio Pallard", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:La_Sacra_ammantata_dalla_neve.jpg", "n": true},
+    {"id": "w25", "s": "winter", "jp": false, "place": "Iglesia de Santa Catalina, Estocolmo", "by": "Arild Vågen", "lic": "CC BY-SA 3.0", "url": "https://commons.wikimedia.org/wiki/File:Katarina_kyrka_och_kyrkog%C3%A5rd_January_2013.jpg", "n": true},
+    {"id": "w26", "s": "winter", "jp": false, "place": "Capilla de Jaszczurówka de noche, Zakopane", "by": "Jakub T. Jankiewicz", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Jaszczur%C3%B3wka_at_Winter.jpg", "n": true},
+    {"id": "w27", "s": "winter", "jp": false, "place": "Capilla alpina sobre un mar de nubes, Austria", "by": "Herbert Heim", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:Schwarzenberg_Alpe_Hoch%C3%A4lpele_Kapelle_Winter.jpg", "n": true},
+    {"id": "w28", "s": "winter", "jp": false, "place": "Catedral de Santa Sofía, Kiev", "by": "Rbrechko", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:80-391-9014_Kyiv_Sofia_2_RB_24.jpg", "n": true},
+    {"id": "w29", "s": "winter", "jp": false, "place": "Catedral Naval de Kronstadt, Rusia", "by": "Nikolai Bulykin", "lic": "CC BY-SA 4.0", "url": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%BE%D0%BD%D1%88%D1%82%D0%B0%D0%B4%D1%82,_%D0%BC%D0%BE%D1%80%D1%81%D0%BA%D0%BE%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D1%83_%D0%B7%D0%B8%D0%BC%D0%BE%D0%B9.jpg", "n": true}
+  ];
+  var PH = {}; PHOTOS.forEach(function (p) { PH[p.id] = p; });
+
+  // ---------- settings model ----------
+  var CATS = [
+    { t: "Estilo", items: [
+      { k: "theme", t: "Tema", o: [["auto", "Automático"], ["light", "Claro"], ["dark", "Oscuro"]],
+        h: "Automático es claro de día y oscuro de noche. Con el tiempo encendido sigue la salida y la puesta de sol de tu ciudad; si no, de 7:00 a 19:00." },
+      { k: "glass", t: "Cristal", o: [["frosted", "Esmerilado"], ["clear", "Transparente"], ["none", "Sin cristal"]],
+        h: "Esmerilado: la foto desenfocada detrás de los paneles. Transparente: la foto nítida detrás. Sin cristal: paneles sólidos." },
+      { k: "anim", t: "Animación al abrir", o: [["on", "Sí"], ["off", "No"]], h: "La app crece desde su icono al abrirse." }] },
+    { t: "Fondo", items: [
+      { k: "season", t: "Estación", o: [["auto", "Automática"], ["spring", "Primavera"], ["summer", "Verano"], ["autumn", "Otoño"], ["winter", "Invierno"]],
+        h: "Automática cambia sola el 20 de marzo, el 21 de junio, el 22 de septiembre y el 21 de diciembre." },
+      { k: "every", t: "Cambiar de foto", o: [["day", "Cada día"], ["60", "Cada hora"], ["30", "Cada 30 min"], ["10", "Cada 10 min"], ["1", "Cada minuto"]],
+        h: "Cada cuánto pasa a otra foto de la estación. Solo usa las que hayas aprobado." }] },
+    { t: "Fila de apps", items: [
+      { k: "order", t: "Orden", o: [["manual", "Manual"], ["used", "Más usadas"]],
+        h: "Manual respeta tu orden. Más usadas pone primero las que más abres desde el launcher (no cuenta las que abres con los botones del mando)." },
+      { k: "size", t: "Tamaño", o: [["s", "Pequeño"], ["m", "Mediano"], ["l", "Grande"]], h: "Tamaño de los iconos de la fila." },
+      { k: "labels", t: "Nombres", o: [["focus", "Al enfocar"], ["always", "Siempre"], ["never", "Nunca"]], h: "Cuándo se ve el nombre de cada app." },
+      { k: "iconStyle", t: "Estilo de icono", o: [["color", "Color"], ["mono", "Monocromo"], ["banner", "Banner"], ["monobanner", "Banner monocromo"]],
+        h: "Banner usa la imagen apaisada que trae cada app de TV (en la maqueta, un rectángulo con su nombre)." },
+      { k: "pos", t: "Posición", o: [["left", "Izquierda"], ["center", "Centro"], ["right", "Derecha"]], h: "Dónde se coloca la fila en la pantalla." },
+      { k: "row", t: "Cuándo se ve", o: [["always", "Siempre"], ["down", "Al pulsar ↓"]],
+        h: "Al pulsar ↓ deja solo la foto y el reloj, como un marco. La fila aparece al pulsar abajo y se esconde con Atrás." }] },
+    { t: "Reloj y tiempo", items: [
+      { k: "clock", t: "Posición del reloj", o: [["tl", "Arriba izquierda"], ["tr", "Arriba derecha"], ["c", "Centro grande"]], h: "" },
+      { k: "font", t: "Letra del reloj", o: [["ui", "Moderna"], ["serif", "Clásica"]], h: "" },
+      { k: "wx", t: "El tiempo", o: [["off", "Apagado"], ["on", "Encendido"]],
+        h: "Muestra el tiempo bajo la fecha. Es lo único que usa internet: consulta Open-Meteo como mucho cada 30–60 minutos. Apagado, el launcher no se conecta a nada." },
+      { input: "city", t: "Ciudad", h: "Escríbela una vez (pulsa OK). Solo se envían las coordenadas redondeadas de la ciudad; nunca se usa tu IP para localizarte." }] },
+  ];
+  var CHOICES = {}; CATS.forEach(function (c) { (c.items || []).forEach(function (it) { if (it.k) CHOICES[it.k] = it.o.map(function (o) { return o[0]; }); }); });
+
+  var st = load();
+  var mode = st.row === "down" ? "idle" : "dock", rowVisible = st.row !== "down";
+  var di = 0, gi = 0, ti = 0, menu = null, set = { col: 0, ci: 0, ii: 0, editing: false };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $("stage"), tv = $("tv"), dock = $("dock"), grid = $("grid"), menuEl = $("menu"), toastEl = $("toast");
+
+  function load() {
+    var s = JSON.parse(JSON.stringify(DEF));
+    try { var raw = localStorage.getItem("launcher-bravia"); if (raw) { var o = JSON.parse(raw); for (var k in o) if (k in s) s[k] = o[k]; } } catch (e) {}
+    for (var c in CHOICES) if (CHOICES[c].indexOf(s[c]) < 0) s[c] = DEF[c]; // also migrates old values (e.g. glass low/mid/high)
+    ["votes", "uses"].forEach(function (k) { if (!s[k] || typeof s[k] !== "object") s[k] = {}; });
+    if (typeof s.city !== "string") s.city = "";
+    s.favs = (Array.isArray(s.favs) ? s.favs : DEF.favs).filter(function (id) { return byId[id]; }).slice(0, MAX_FAVS);
+    return s;
+  }
+  function save() { try { localStorage.setItem("launcher-bravia", JSON.stringify(st)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------- scale the 1920x1080 stage ----------
+  function fit() { stage.style.transform = "scale(" + (tv.clientWidth / 1920) + ")"; }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(tv); else window.addEventListener("resize", fit);
+  fit();
+  function stageRect(el) {
+    var r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), k = 1920 / s.width;
+    return { x: (r.left - s.left) * k, y: (r.top - s.top) * k, w: r.width * k, h: r.height * k };
+  }
+
+  // ---------- clock + (fake) weather ----------
+  var fmtDate = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  function tick() {
+    var n = new Date();
+    $("time").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+    var d = fmtDate.format(n); $("date").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  }
+  tick(); setInterval(tick, 1000);
+  function renderWeather() {
+    $("wx").textContent = st.wx !== "on" ? "" : (st.city ? "☀ 21° · Despejado · " + st.city : "Elige tu ciudad en los ajustes del launcher");
+  }
+
+  // ---------- seasonal backdrop (canvas fallback if a photo can't load) ----------
+  function seasonFor(d) { // astronomical, fixed dates: 20 Mar, 21 Jun, 22 Sep, 21 Dec
+    var md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (md >= 1221 || md < 320) return "winter";
+    if (md < 621) return "spring";
+    if (md < 922) return "summer";
+    return "autumn";
+  }
+  var SEASONS = {
+    spring: { name: "Primavera", sky: ["#5f9fd8", "#a9d2ee", "#e8f1e6"], sun: [1380, 300, 60, "rgba(255,250,225,"],
+      ridges: [["#a8c6b8", 560, 50], ["#82b08f", 640, 60], ["#5d9468", 740, 45], ["#3d7a4c", 850, 40], ["#24553a", 960, 30]] },
+    summer: { name: "Verano", sky: ["#1a5aa6", "#5fb1e6", "#f3e2ad"], sun: [560, 280, 80, "rgba(255,244,200,"],
+      ridges: [["#6e9aa8", 600, 55], ["#3f7c88", 680, 40], ["#3a6638", 980, 22]] },
+    autumn: { name: "Otoño", sky: ["#3b4a6b", "#9a7488", "#f2c590"], sun: [1300, 600, 70, "rgba(255,226,176,"],
+      ridges: [["#8d6274", 610, 55], ["#a45434", 700, 50], ["#7d3c1f", 790, 45], ["#4d2615", 890, 35], ["#2a150c", 985, 25]] },
+    winter: { name: "Invierno", sky: ["#58718f", "#b9c9da", "#eef2f6"], sun: [700, 420, 55, "rgba(255,255,255,"],
+      ridges: [["#c9d4e0", 580, 70], ["#e6ecf2", 660, 60], ["#8fa1b4", 760, 45], ["#4e6070", 870, 38], ["#28333d", 975, 26]] }
+  };
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function drawScene(key) {
+    var s = SEASONS[key], ctx = $("bg").getContext("2d"), r = rng(key.length * 7919 + 17);
+    var g = ctx.createLinearGradient(0, 0, 0, 760);
+    g.addColorStop(0, s.sky[0]); g.addColorStop(.55, s.sky[1]); g.addColorStop(1, s.sky[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1920, 1080);
+    ctx.beginPath(); ctx.arc(s.sun[0], s.sun[1], s.sun[2], 0, Math.PI * 2); ctx.fillStyle = s.sun[3] + ".95)"; ctx.fill();
+    s.ridges.forEach(function (rd) {
+      var p = [r() * 6, r() * 6], f = [0.0021 + r() * .001, 0.0057 + r() * .002];
+      ctx.beginPath(); ctx.moveTo(0, 1080);
+      for (var x = 0; x <= 1920; x += 8) ctx.lineTo(x, rd[1] + rd[2] * (Math.sin(x * f[0] + p[0]) * .7 + Math.sin(x * f[1] + p[1]) * .3));
+      ctx.lineTo(1920, 1080); ctx.closePath(); ctx.fillStyle = rd[0]; ctx.fill();
+    });
+  }
+
+  // ---------- photo backgrounds ----------
+  var SEASON_ORDER = ["winter", "spring", "summer", "autumn"];
+  function curSeason() { return st.season === "auto" ? seasonFor(new Date()) : st.season; }
+  function dayOfYear(d) { return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); }
+  function slot() { var n = new Date(); return st.every === "day" ? dayOfYear(n) : Math.floor(n.getTime() / (+st.every * 60000)); }
+  // Same rule as the app: a preview wins; otherwise rotate through the liked ones (or all not rejected).
+  function pickPhoto(season) {
+    if (st.preview && PH[st.preview] && PH[st.preview].s === season) return PH[st.preview];
+    var all = PHOTOS.filter(function (p) { return p.s === season; });
+    var liked = all.filter(function (p) { return st.votes[p.id] === "y"; });
+    var ok = all.filter(function (p) { return st.votes[p.id] !== "n"; });
+    var pool = liked.length ? liked : (ok.length ? ok : all);
+    return pool[slot() % pool.length];
+  }
+  function showPhoto(p) {
+    var img = $("photo");
+    if (!p) { img.classList.remove("on"); $("caption").textContent = ""; return; }
+    img.onload = function () { img.classList.add("on"); };
+    img.onerror = function () { img.classList.remove("on"); };
+    if (img.getAttribute("src") !== "fondos/" + p.id + ".webp") { img.classList.remove("on"); img.src = "fondos/" + p.id + ".webp"; }
+    else img.classList.add("on");
+    $("caption").textContent = p.place + " · " + p.by;
+  }
+  setInterval(function () { // follows "Cambiar de foto"
+    var p = pickPhoto(curSeason());
+    if (p && $("photo").getAttribute("src") !== "fondos/" + p.id + ".webp") { showPhoto(p); renderGallery(); }
+  }, 15000);
+
+  function renderGallery() {
+    var season = curSeason(), shown = pickPhoto(season);
+    $("thumbs").innerHTML = PHOTOS.filter(function (p) { return p.s === season; }).map(function (p) {
+      var v = st.votes[p.id];
+      return '<div class="th' + (shown && shown.id === p.id ? " cur" : "") + (v === "n" ? " out" : "") + '" data-p="' + p.id + '">' +
+        '<img loading="lazy" src="fondos/' + p.id + '.webp" alt="' + esc(p.place) + '">' +
+        '<div class="tags">' + (p.jp ? '<span>Japón</span>' : "") + (p.n ? '<span class="nw">Nueva</span>' : "") + '</div>' +
+        '<div class="votes"><button class="yes" data-vote="y" aria-pressed="' + (v === "y") + '" aria-label="Me gusta">✓</button>' +
+        '<button class="no" data-vote="n" aria-pressed="' + (v === "n") + '" aria-label="Fuera">✗</button></div>' +
+        '<div class="cap">' + p.id + " · " + esc(p.place) + '<span><a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(p.by) + " · " + esc(p.lic) + "</a></span></div></div>";
+    }).join("");
+    var y = 0, n = 0, lines = [];
+    SEASON_ORDER.forEach(function (s) {
+      var ps = PHOTOS.filter(function (p) { return p.s === s; });
+      var ys = ps.filter(function (p) { return st.votes[p.id] === "y"; }).map(function (p) { return p.id; });
+      var ns = ps.filter(function (p) { return st.votes[p.id] === "n"; }).map(function (p) { return p.id; });
+      y += ys.length; n += ns.length;
+      lines.push(SEASONS[s].name + ": ✓ " + (ys.join(", ") || "—") + "  |  ✗ " + (ns.join(", ") || "—"));
+    });
+    $("galCount").textContent = y + " ✓ · " + n + " ✗ · " + (PHOTOS.length - y - n) + " sin marcar";
+    $("sumTxt").value = "Fondos del launcher\n" + lines.join("\n");
+    $("galTabs").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(season === b.dataset.v)); });
+  }
+  $("thumbs").addEventListener("click", function (e) {
+    var th = e.target.closest(".th"); if (!th || e.target.closest("a")) return;
+    var id = th.dataset.p, vb = e.target.closest("[data-vote]");
+    if (vb) { var v = vb.dataset.vote; if (st.votes[id] === v) delete st.votes[id]; else st.votes[id] = v; }
+    else st.preview = id;
+    save(); showPhoto(pickPhoto(curSeason())); renderGallery();
+  });
+  $("galTabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    st.season = b.dataset.v; save(); applySettings();
+  });
+
+  // ---------- rendering ----------
+  function shown() { // the row as displayed: manual order, or most launched first
+    if (st.order !== "used") return st.favs;
+    return st.favs.slice().sort(function (a, b) { return (st.uses[b] || 0) - (st.uses[a] || 0); });
+  }
+  function icon(a) {
+    var banner = st.iconStyle === "banner" || st.iconStyle === "monobanner";
+    return '<div class="ic" style="background:' + a.c + '">' + esc(banner ? a.name : a.m) + "</div>";
+  }
+  function renderDock() {
+    dock.innerHTML = shown().map(function (id, i) {
+      var a = byId[id];
+      return '<div class="app" data-i="' + i + '">' + icon(a) + '<div class="nm">' + esc(a.name) + "</div></div>";
+    }).join("") + '<div class="tip glass" id="tip"></div>';
+    di = Math.max(0, Math.min(di, st.favs.length - 1));
+  }
+  function renderGrid() {
+    grid.innerHTML = SORTED.map(function (a, i) {
+      var fav = st.favs.indexOf(a.id) >= 0;
+      return '<div class="app" data-g="' + i + '">' + icon(a) + (fav ? '<div class="star" aria-label="En la fila">★</div>' : "") + '<div class="nm">' + esc(a.name) + "</div></div>";
+    }).join("");
+  }
+  function inDockFocus() { return mode === "dock" || mode === "move" || (mode === "menu" && menu.from === "dock"); }
+  function inGridFocus() { return mode === "grid" || (mode === "menu" && menu.from === "grid"); }
+  function focus() {
+    var items = dock.querySelectorAll(".app");
+    items.forEach(function (el, i) {
+      el.classList.toggle("f", inDockFocus() && i === di);
+      el.classList.toggle("moving", mode === "move" && i === di);
+    });
+    grid.querySelectorAll(".app").forEach(function (el, i) { el.classList.toggle("f", inGridFocus() && i === gi); });
+    var tip = $("tip"), cur = items[di];
+    if (tip && cur) { tip.textContent = byId[shown()[di]].name; tip.style.left = (cur.offsetLeft + cur.offsetWidth / 2) + "px"; }
+    document.querySelectorAll("#top .b").forEach(function (el, i) { el.classList.toggle("f", mode === "top" && i === ti); });
+    $("top").classList.toggle("on", mode === "top");
+    $("topTip").textContent = TOP[ti].name;
+    stage.classList.toggle("grid-open", inGridFocus());
+    stage.classList.toggle("set-open", mode === "set");
+    stage.classList.toggle("row-hidden", st.row === "down" && !rowVisible);
+    if (inGridFocus()) { var g = grid.children[gi]; if (g && g.scrollIntoView) g.scrollIntoView({ block: "nearest" }); }
+  }
+  function isDay() { var h = new Date().getHours(); return h >= 7 && h < 19; }
+  function applySettings() {
+    var root = document.documentElement.style;
+    root.setProperty("--icon", { s: "112px", m: "136px", l: "160px" }[st.size]);
+    var gl = { frosted: [.16, 28], clear: [.05, 0], none: [0, 0] }[st.glass];
+    root.setProperty("--glass-a", gl[0]); root.setProperty("--blur", gl[1] + "px");
+    root.setProperty("--clock-font", st.font === "serif" ? "var(--serif)" : "var(--ui)");
+    stage.classList.toggle("solid", st.glass === "none");
+    stage.classList.toggle("light", st.theme === "light" || (st.theme === "auto" && isDay()));
+    stage.classList.toggle("ic-mono", st.iconStyle === "mono" || st.iconStyle === "monobanner");
+    stage.classList.toggle("ic-banner", st.iconStyle === "banner" || st.iconStyle === "monobanner");
+    stage.classList.remove("labels-always", "labels-focus", "labels-never"); stage.classList.add("labels-" + st.labels);
+    $("dockArea").className = "dock-area pos-" + st.pos;
+    $("clock").className = "clock " + st.clock;
+    drawScene(curSeason());
+    showPhoto(pickPhoto(curSeason()));
+    renderWeather(); renderDock(); renderGrid(); renderGallery();
+    if (mode === "set") renderSettings();
+    requestAnimationFrame(focus);
+  }
+
+  // ---------- settings screen ----------
+  function valOf(it) { return st[it.k]; }
+  function labelOf(it) { var v = valOf(it); for (var i = 0; i < it.o.length; i++) if (it.o[i][0] === v) return it.o[i][1]; return ""; }
+  function setVal(it, v) {
+    st[it.k] = v;
+    if (it.k === "row") rowVisible = v !== "down";
+    if (it.k === "order") di = 0;
+    if (it.k === "season") st.preview = null;
+    save(); applySettings();
+  }
+  function step(it, dir) {
+    var keys = it.o.map(function (o) { return o[0]; }), i = keys.indexOf(valOf(it));
+    setVal(it, keys[(i + dir + keys.length) % keys.length]);
+  }
+  function catItems() { var c = CATS[set.ci]; return c.credits ? PHOTOS : c.items; }
+  function renderSettings() {
+    $("cats").innerHTML = "<h2>Ajustes</h2>" + CATS.map(function (c, i) {
+      return '<div class="cat' + (i === set.ci ? " sel" : "") + (set.col === 0 && i === set.ci ? " f" : "") + '" data-ci="' + i + '">' + c.t + "</div>";
+    }).join("");
+    var cat = CATS[set.ci], list = $("optList"), help = "";
+    $("optTitle").textContent = cat.t;
+    if (cat.credits) {
+      list.innerHTML = PHOTOS.map(function (p, i) {
+        return '<div class="cred' + (set.col === 1 && i === set.ii ? " f" : "") + '" data-ii="' + i + '"><b>' + p.id + "</b> · " + esc(p.place) + "<span>" + esc(p.by) + " · " + esc(p.lic) + " · Wikimedia Commons</span></div>";
+      }).join("");
+      help = "Las licencias CC BY y CC BY-SA piden citar al autor, por eso esta lista va dentro de la app (en la maqueta salen todas las propuestas).";
+    } else {
+      list.innerHTML = cat.items.map(function (it, i) {
+        var f = set.col === 1 && i === set.ii, val;
+        if (it.act) val = "›";
+        else if (it.input) val = set.editing && f ? '<input id="cityIn" maxlength="40" placeholder="Escribe tu ciudad" value="' + esc(st.city) + '">' : (st.city ? esc(st.city) : "Sin elegir");
+        else val = f ? "‹ " + labelOf(it) + " ›" : labelOf(it);
+        if (f) help = it.h || "";
+        return '<div class="opt-row' + (f ? " f" : "") + '" data-ii="' + i + '"><span>' + it.t + '</span><span class="val">' + val + "</span></div>";
+      }).join("");
+      if (set.col === 0) help = { "Estilo": "Tema, cristal y animaciones.", "Fondo": "Las fotos de cada estación y cada cuánto cambian.",
+        "Fila de apps": "En qué orden van las apps de la fila y cómo se ven.",
+        "Reloj y tiempo": "Dónde va el reloj y, si quieres, el tiempo de tu ciudad." }[cat.t] || "";
+    }
+    $("optHelp").textContent = help;
+    var fr = list.children[set.ii]; if (set.col === 1 && fr && fr.scrollIntoView) fr.scrollIntoView({ block: "nearest" });
+    var inp = $("cityIn"); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  function activateItem(it) {
+    if (it.o) step(it, 1);
+    else if (it.act) it.act();
+    else if (it.input) { set.editing = true; renderSettings(); }
+  }
+  function openSettings() { mode = "set"; set.col = 0; set.ii = 0; set.editing = false; renderSettings(); focus(); }
+  function closeSettings(to) {
+    set.editing = false;
+    if (to === "grid") { rowVisible = true; mode = "grid"; gi = 0; }
+    else mode = to;
+    tv.focus({ preventScroll: true }); focus();
+  }
+  function settingsKey(k, enter, repeat) {
+    var items = catItems();
+    if (set.col === 0) {
+      if (k === "ArrowUp") set.ci = Math.max(0, set.ci - 1);
+      else if (k === "ArrowDown") set.ci = Math.min(CATS.length - 1, set.ci + 1);
+      else if (k === "ArrowRight" || (enter && !repeat)) { set.col = 1; set.ii = 0; }
+      else if (k === "ArrowLeft" || k === "Escape" || k === "Backspace") { closeSettings("top"); return; }
+    } else {
+      var it = CATS[set.ci].credits ? null : items[set.ii];
+      if (k === "ArrowUp") set.ii = Math.max(0, set.ii - 1);
+      else if (k === "ArrowDown") set.ii = Math.min(items.length - 1, set.ii + 1);
+      else if (k === "Escape" || k === "Backspace") set.col = 0;
+      else if (k === "ArrowLeft") { if (it && it.o) { step(it, -1); return; } set.col = 0; }
+      else if (k === "ArrowRight") { if (it && it.o) { step(it, 1); return; } }
+      else if (enter && !repeat && it) { activateItem(it); return; }
+    }
+    renderSettings();
+  }
+
+  // ---------- actions ----------
+  var toastT;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("on");
+    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 1700);
+  }
+  function current() { return inGridFocus() ? SORTED[gi] : byId[shown()[di]]; }
+  function launchFx(fromEl, color) {
+    var l = $("launch"), r = stageRect(fromEl);
+    l.style.transition = "none"; l.style.background = color; l.style.opacity = "1"; l.style.borderRadius = "30px";
+    l.style.left = r.x + "px"; l.style.top = r.y + "px"; l.style.width = r.w + "px"; l.style.height = r.h + "px";
+    void l.offsetWidth;
+    l.style.transition = "all .42s cubic-bezier(.2,.8,.2,1)";
+    l.style.left = "0px"; l.style.top = "0px"; l.style.width = "1920px"; l.style.height = "1080px"; l.style.borderRadius = "0px";
+    setTimeout(function () { l.style.transition = "opacity .35s"; l.style.opacity = "0"; }, 650);
+  }
+  function activate() {
+    var a = current(), el = inGridFocus() ? grid.children[gi] : dock.children[di];
+    if (st.anim === "on" && el) launchFx(el.querySelector(".ic"), a.c);
+    toast("Abriendo " + a.name + "…");
+    st.uses[a.id] = (st.uses[a.id] || 0) + 1; save(); // "Más usadas" reorders the next time you come back
+  }
+  function activateTop() { if (TOP[ti].open) openSettings(); else toast(TOP[ti].msg); }
+
+  function openMenu() {
+    var from = mode, a = current(), items;
+    if (from === "dock") { // bottom row: only move / remove
+      items = [{ t: st.order === "used" ? "Mover (con orden «Más usadas» no se puede)" : "Mover", off: st.order === "used", f: function () { mode = "move"; } },
+               { t: "Quitar de la fila", off: st.favs.length <= 1,
+                 f: function () { st.favs.splice(st.favs.indexOf(a.id), 1); mode = "dock"; done(); toast(a.name + " quitada de la fila"); } },
+               { t: "Cancelar", f: function () { mode = "dock"; } }];
+    } else { // all apps: add/remove + app info + uninstall
+      var fav = st.favs.indexOf(a.id) >= 0;
+      items = [fav ? { t: "Quitar de la fila", off: st.favs.length <= 1,
+                       f: function () { st.favs.splice(st.favs.indexOf(a.id), 1); mode = "grid"; done(); toast(a.name + " quitada de la fila"); } }
+                   : { t: st.favs.length < MAX_FAVS ? "Añadir a la fila" : "Fila llena (máximo " + MAX_FAVS + ")", off: st.favs.length >= MAX_FAVS,
+                       f: function () { st.favs.push(a.id); mode = "grid"; done(); toast(a.name + " añadida a la fila"); } },
+               { t: "Información de la app", f: function () { mode = "grid"; toast("Abriendo la información de " + a.name + "…"); } },
+               { t: a.sys ? "Desinstalar (app del sistema)" : "Desinstalar", off: !!a.sys,
+                 f: function () { mode = "grid"; toast("Android te pedirá confirmar la desinstalación de " + a.name); } },
+               { t: "Cancelar", f: function () { mode = "grid"; } }];
+    }
+    menu = { from: from, items: items, i: 0 };
+    mode = "menu";
+    menuEl.innerHTML = "<h3>" + esc(a.name) + "</h3>" + items.map(function (it, i) { return '<div data-m="' + i + '" class="' + (it.off ? "off" : "") + '">' + it.t + "</div>"; }).join("");
+    menuEl.classList.add("on");
+    var r = stageRect(from === "dock" ? dock.children[di] : grid.children[gi]), w = 420;
+    menuEl.style.left = Math.max(40, Math.min(1880 - w, r.x + r.w / 2 - w / 2)) + "px";
+    menuEl.style.top = "auto";
+    menuEl.style.bottom = Math.max(40, 1080 - r.y + 30) + "px";
+    paintMenu(); focus();
+  }
+  function paintMenu() { menuEl.querySelectorAll("[data-m]").forEach(function (el, i) { el.classList.toggle("f", i === menu.i); }); }
+  function closeMenu() { menuEl.classList.remove("on"); var m = menu; menu = null; return m; }
+  function chooseMenu(i) {
+    var it = menu.items[i]; if (it.off) return;
+    var from = menu.from; closeMenu(); mode = from; it.f(); focus();
+  }
+  function done() { save(); renderDock(); renderGrid(); focus(); }
+  function rowMode() { return st.row === "down" && !rowVisible ? "idle" : "dock"; }
+
+  // ---------- input ----------
+  var holdT = null;
+  function startHold() { clearTimeout(holdT); holdT = setTimeout(function () { holdT = null; openMenu(); }, HOLD_MS); }
+  function endHold() { if (holdT) { clearTimeout(holdT); holdT = null; activate(); } }
+  function cancelHold() { clearTimeout(holdT); holdT = null; }
+
+  function key(e) {
+    if (e.target.id === "cityIn") { // typing the city
+      if (e.key === "Enter") { st.city = e.target.value.trim(); set.editing = false; save(); renderWeather(); tv.focus({ preventScroll: true }); renderSettings(); e.preventDefault(); }
+      else if (e.key === "Escape") { set.editing = false; tv.focus({ preventScroll: true }); renderSettings(); e.preventDefault(); }
+      return;
+    }
+    if (e.target.closest && e.target.closest(".foot, .gal")) return;
+    var k = e.key, n = st.favs.length, g = SORTED.length;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " ", "Escape", "Backspace"].indexOf(k) < 0) return;
+    e.preventDefault();
+    var enter = k === "Enter" || k === " ";
+    if (mode === "set") { settingsKey(k, enter, e.repeat); return; }
+    if (mode === "menu") {
+      if (e.repeat) return;
+      if (k === "ArrowUp") menu.i = Math.max(0, menu.i - 1);
+      else if (k === "ArrowDown") menu.i = Math.min(menu.items.length - 1, menu.i + 1);
+      else if (enter) { chooseMenu(menu.i); return; }
+      else if (k === "Escape" || k === "Backspace") { mode = closeMenu().from; focus(); return; }
+      paintMenu(); focus(); return;
+    }
+    if (mode === "move") {
+      if (k === "ArrowLeft" && di > 0) { st.favs.splice(di - 1, 0, st.favs.splice(di, 1)[0]); di--; renderDock(); }
+      else if (k === "ArrowRight" && di < n - 1) { st.favs.splice(di + 1, 0, st.favs.splice(di, 1)[0]); di++; renderDock(); }
+      else if ((enter && !e.repeat) || k === "Escape" || k === "Backspace") { mode = "dock"; save(); toast("Orden guardado"); }
+      focus(); return;
+    }
+    if (mode === "top") {
+      if (k === "ArrowLeft") ti = Math.max(0, ti - 1);
+      else if (k === "ArrowRight") ti = Math.min(TOP.length - 1, ti + 1);
+      else if (k === "ArrowDown" || k === "Escape" || k === "Backspace") mode = rowMode();
+      else if (enter && !e.repeat) { activateTop(); return; }
+      focus(); return;
+    }
+    if (mode === "idle") { // row hidden: only the photo and the clock
+      if (k === "ArrowDown") { rowVisible = true; mode = "dock"; }
+      else if (k === "ArrowUp") mode = "top";
+      focus(); return;
+    }
+    if (enter) { if (!e.repeat && !holdT) startHold(); return; }
+    cancelHold();
+    if (mode === "dock") {
+      if (k === "ArrowLeft") di = Math.max(0, di - 1);
+      else if (k === "ArrowRight") di = Math.min(n - 1, di + 1);
+      else if (k === "ArrowUp") mode = "top";
+      else if (k === "ArrowDown") mode = "grid";
+      else if ((k === "Escape" || k === "Backspace") && st.row === "down") { rowVisible = false; mode = "idle"; }
+    } else if (mode === "grid") {
+      if (k === "ArrowLeft") gi = Math.max(0, gi - 1);
+      else if (k === "ArrowRight") gi = Math.min(g - 1, gi + 1);
+      else if (k === "ArrowDown") gi = Math.min(g - 1, gi + COLS);
+      else if (k === "ArrowUp") { if (gi < COLS) mode = "dock"; else gi -= COLS; }
+      else if (k === "Escape" || k === "Backspace") mode = "dock";
+    }
+    focus();
+  }
+  document.addEventListener("keydown", key);
+  document.addEventListener("keyup", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && (mode === "dock" || mode === "grid")) { e.preventDefault(); endHold(); }
+  });
+
+  // pointer: tap opens, press-and-hold shows options
+  stage.addEventListener("pointerdown", function (e) {
+    if (e.target.tagName === "INPUT") return;
+    tv.focus({ preventScroll: true });
+    var m = e.target.closest("[data-m]");
+    if (m && mode === "menu") { chooseMenu(+m.dataset.m); return; }
+    if (mode === "menu" && !e.target.closest(".menu")) { mode = closeMenu().from; focus(); return; }
+    if (mode === "move") { mode = "dock"; save(); toast("Orden guardado"); focus(); return; }
+    if (mode === "set") {
+      var c = e.target.closest("[data-ci]"), r = e.target.closest("[data-ii]");
+      if (c) { set.ci = +c.dataset.ci; set.col = 0; set.ii = 0; set.editing = false; renderSettings(); }
+      else if (r) { set.col = 1; set.ii = +r.dataset.ii; var it = CATS[set.ci].credits ? null : CATS[set.ci].items[set.ii]; if (it) activateItem(it); else renderSettings(); }
+      else if (!e.target.closest(".settings")) closeSettings("top");
+      return;
+    }
+    var d = e.target.closest(".dock .app"), gr = e.target.closest(".grid .app"), tb = e.target.closest("#top .b");
+    if (tb) { mode = "top"; ti = +tb.dataset.t; focus(); activateTop(); }
+    else if (d) { mode = "dock"; di = +d.dataset.i; focus(); startHold(); }
+    else if (gr) { mode = "grid"; gi = +gr.dataset.g; focus(); startHold(); }
+    else if (e.target.closest("#more")) { mode = "grid"; focus(); }
+    else if (e.target.closest("#close")) { mode = "dock"; focus(); }
+    else if (e.target.closest("#rowhint")) { rowVisible = true; mode = "dock"; focus(); }
+  });
+  stage.addEventListener("pointerup", function () { if (mode === "dock" || mode === "grid") endHold(); });
+  stage.addEventListener("pointerleave", cancelHold);
+  stage.addEventListener("pointercancel", cancelHold);
+  stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  $("reset").addEventListener("click", function () {
+    var keep = { votes: st.votes, uses: st.uses };
+    st = JSON.parse(JSON.stringify(DEF)); st.votes = keep.votes; st.uses = keep.uses;
+    di = 0; gi = 0; rowVisible = true; mode = "dock"; save(); applySettings();
+  });
+
+  applySettings();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(focus);
+})();
+</script>

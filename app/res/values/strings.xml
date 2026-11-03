@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Launcher Bravia</string>
+    <string name="watcher_label">Launcher Bravia: botón Inicio</string>
+    <string name="watcher_desc">Cuando aparece la pantalla de inicio de Google TV, muestra el Launcher Bravia encima. Solo recibe qué app pasa a primer plano; no lee el contenido de la pantalla ni las teclas del mando.</string>
+</resources>

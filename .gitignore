@@ -1,0 +1,12 @@
+# Clave de firma: NUNCA al repositorio (quien la tenga puede firmar "actualizaciones" del launcher)
+firma/
+*.jks
+*.keystore
+clave.txt
+
+# Lo que genera build.ps1
+build/
+
+# Python
+__pycache__/
+*.pyc
