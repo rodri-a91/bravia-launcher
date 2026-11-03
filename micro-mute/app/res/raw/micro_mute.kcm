@@ -1,0 +1,7 @@
+# Overlay para el mando "SONY TV VRC 001" (Bluetooth).
+# El botón del micro envía KEY_SEARCH (código Linux 217, uso HID 0x000c0221).
+# Lo convertimos en VOLUME_MUTE, la misma tecla que manda el botón de mute del mando.
+type OVERLAY
+
+map key 217 VOLUME_MUTE
+map key usage 0x000c0221 VOLUME_MUTE

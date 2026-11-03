@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Micro = Mute: app sin pantalla que solo aporta una "distribución de teclado" (overlay KCM)
+     para el mando Bluetooth de la tele. No tiene actividades, así que no aparece en ningún launcher. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="es.rodri.micromute"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="31" />
+
+    <application
+        android:label="@string/app_name"
+        android:allowBackup="false">
+
+        <!-- El sistema (InputManagerService) busca receptores con esta acción para listar distribuciones.
+             Nunca se ejecuta nada: el receptor está vacío. -->
+        <receiver
+            android:name=".Distribuciones"
+            android:label="@string/app_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.hardware.input.action.QUERY_KEYBOARD_LAYOUTS" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.input.metadata.KEYBOARD_LAYOUTS"
+                android:resource="@xml/distribuciones" />
+        </receiver>
+    </application>
+</manifest>
