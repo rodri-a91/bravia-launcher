@@ -37,6 +37,7 @@ final class AppRepo {
         Bitmap icon;    // cuadrado, ya con su "baldosa" de color si el icono original no la tiene
         Bitmap banner;  // 16:9
         int color;      // color medio, para el banner de reserva
+        String input;   // solo entradas HDMI (Inputs): id de la entrada de TV; null en las apps
     }
 
     /**

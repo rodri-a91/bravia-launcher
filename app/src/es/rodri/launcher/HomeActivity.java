@@ -11,6 +11,8 @@ import android.graphics.Color;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.tv.TvContract;
+import android.media.tv.TvInputManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -62,6 +64,14 @@ public class HomeActivity extends Activity implements StageView.Host {
         @Override public void onReceive(Context c, Intent i) { onMinute(); }
     };
 
+    /** Encender/apagar una consola cambia el estado de su HDMI: la fila se actualiza aunque el launcher no se vea. */
+    private TvInputManager tvInputs;
+    private final TvInputManager.TvInputCallback inputWatch = new TvInputManager.TvInputCallback() {
+        @Override public void onInputStateChanged(String inputId, int state) { refreshInputs(); }
+        @Override public void onInputAdded(String inputId) { refreshInputs(); }
+        @Override public void onInputRemoved(String inputId) { refreshInputs(); }
+    };
+
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             AppRepo.onPackageBroadcast(c, i);
@@ -99,6 +109,12 @@ public class HomeActivity extends Activity implements StageView.Host {
         pf.addDataScheme("package");
         registerReceiver(packages, pf);
 
+        tvInputs = getSystemService(TvInputManager.class);
+        if (tvInputs != null) {
+            try { tvInputs.registerCallback(inputWatch, ui); } catch (Exception e) { Log.w(TAG, "sin aviso de HDMI: " + e); }
+        }
+        refreshInputs();
+
         if (cachedPhoto != null) stage.setPhoto(cachedPhoto, false);
         List<AppRepo.App> cached = AppRepo.cached();
         if (!cached.isEmpty()) stage.setApps(cached);
@@ -112,6 +128,7 @@ public class HomeActivity extends Activity implements StageView.Host {
         prefs.setVisible(true);
         if (prefs.reopenAt() != 0) prefs.setReopenAt(0); // ya estamos delante
         checkHomeService();
+        refreshInputs(); // por si se perdió algún aviso
         if (appLaunched) { appLaunched = false; stage.resetToHome(); }
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -143,6 +160,7 @@ public class HomeActivity extends Activity implements StageView.Host {
 
     @Override protected void onDestroy() {
         try { unregisterReceiver(packages); } catch (Exception ignored) { }
+        if (tvInputs != null) try { tvInputs.unregisterCallback(inputWatch); } catch (Exception ignored) { }
         bg.shutdown();
         super.onDestroy();
     }
@@ -177,6 +195,8 @@ public class HomeActivity extends Activity implements StageView.Host {
     // =====================================================================================
     // cargas en segundo plano
     // =====================================================================================
+
+    private void refreshInputs() { stage.setInputs(Inputs.active(this)); }
 
     private void loadApps() {
         final Context app = getApplicationContext();
@@ -290,6 +310,7 @@ public class HomeActivity extends Activity implements StageView.Host {
      * ventana negra de arranque; el fundido estándar, ~45 fps con saltos y un parón previo de ~140 ms.
      */
     @Override public void launch(AppRepo.App a) {
+        if (a.input != null) { launchInput(a); return; }
         Intent i = getPackageManager().getLeanbackLaunchIntentForPackage(a.pkg);
         if (i == null) i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setComponent(a.component);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
@@ -299,6 +320,19 @@ public class HomeActivity extends Activity implements StageView.Host {
             appLaunched = true;
         } catch (Exception e) {
             Log.w(TAG, "no se pudo abrir " + a.pkg, e);
+            stage.toast("No se pudo abrir " + a.label);
+        }
+    }
+
+    /** Cambia a la entrada HDMI con el intent estándar de Android; lo abre la app de TV de Sony (tvx). */
+    private void launchInput(AppRepo.App a) {
+        Intent i = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(a.input))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        try {
+            startActivity(i);
+            appLaunched = true;
+        } catch (Exception e) {
+            Log.w(TAG, "no se pudo abrir " + a.input, e);
             stage.toast("No se pudo abrir " + a.label);
         }
     }

@@ -61,6 +61,8 @@ final class StageView extends View {
 
     static final float W = 1920f, H = 1080f;
     private static final int HOLD_MS = 550, COLS = 6;
+    /** La fila: tus apps (máx. 6) + las entradas HDMI encendidas delante (hay 4 HDMI). */
+    private static final int MAX_ROW = Prefs.MAX_FAVS + 4;
     private static final Interpolator EASE = new PathInterpolator(.2f, .8f, .2f, 1f);
     private static final String[] TOP_NAMES = { "Google TV", "Ajustes de red", "Ajustes de la TV", "Ajustes del launcher" };
     private static final int[] TOP_ICONS = { R.drawable.ic_tv, R.drawable.ic_wifi, R.drawable.ic_gear, R.drawable.ic_sliders };
@@ -103,7 +105,8 @@ final class StageView extends View {
     private int setCol, setCi, setIi;
     private boolean editingCity;
     private List<AppRepo.App> apps = Collections.emptyList();
-    private List<AppRepo.App> row = new ArrayList<>(); // la fila tal como se ve (orden manual o más usadas)
+    private List<AppRepo.App> row = new ArrayList<>(); // la fila tal como se ve: entradas HDMI encendidas + apps
+    private List<AppRepo.App> inputs = Collections.emptyList(); // entradas HDMI encendidas (Inputs.active)
 
     private Backgrounds.Loaded photo, prevPhoto;
     private String weatherText = "";
@@ -126,7 +129,7 @@ final class StageView extends View {
     // ---------- valores animados ----------
     private final Anim photoA = new Anim(1), rowA = new Anim(1), gridA = new Anim(0), setA = new Anim(0), topA = new Anim(1),
             topTipA = new Anim(0), hintA = new Anim(0), toastA = new Anim(0), tipX = new Anim(-1), gridScroll = new Anim(0);
-    private final Anim[] dockF = new Anim[Prefs.MAX_FAVS], topF = new Anim[4];
+    private final Anim[] dockF = new Anim[MAX_ROW], topF = new Anim[4];
     private Anim[] gridF = new Anim[0];
 
     // ---------- pintura ----------
@@ -195,6 +198,27 @@ final class StageView extends View {
         rebuildRow();
         gi = Math.max(0, Math.min(gi, apps.size() - 1));
         sync();
+    }
+
+    /**
+     * Entradas HDMI encendidas (cambian solas: encender o apagar la consola). Si la fila está a la vista, el foco se
+     * queda en la misma baldosa; si esa baldosa desaparece, pasa a la primera.
+     */
+    void setInputs(List<AppRepo.App> list) {
+        if (sameKeys(list, inputs)) return;
+        AppRepo.App cur = inDockFocus() && di < row.size() ? row.get(di) : null;
+        inputs = list;
+        if (mode == Mode.MOVE || (mode == Mode.MENU && menuFrom == Mode.DOCK)) { mode = Mode.DOCK; menu.clear(); }
+        rebuildRow();
+        int i = cur == null ? -1 : row.indexOf(cur);
+        di = i < 0 ? 0 : i;
+        sync();
+    }
+
+    private static boolean sameKeys(List<AppRepo.App> a, List<AppRepo.App> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (!a.get(i).pkg.equals(b.get(i).pkg)) return false;
+        return true;
     }
 
     void setPhoto(Backgrounds.Loaded p, boolean fade) {
@@ -280,6 +304,7 @@ final class StageView extends View {
             // la última abierta primero; las que nunca se han abierto, al final en orden manual (orden estable)
             Collections.sort(r, (x, y) -> Long.compare(t.get(y.pkg), t.get(x.pkg)));
         }
+        r.addAll(0, inputs); // las consolas encendidas, siempre delante y fuera del máximo de 6
         row = r;
         di = Math.max(0, Math.min(di, row.size() - 1));
     }
@@ -287,7 +312,7 @@ final class StageView extends View {
     /** Guarda el orden de la fila; las que no se ven ahora (p. ej. actualizándose) se conservan al final. */
     private void saveRowOrder() {
         List<String> favs = new ArrayList<>();
-        for (AppRepo.App a : row) favs.add(a.pkg);
+        for (AppRepo.App a : row) if (a.input == null) favs.add(a.pkg);
         for (String p : prefs.favs()) if (!favs.contains(p)) favs.add(p);
         prefs.setFavs(favs);
     }
@@ -390,7 +415,7 @@ final class StageView extends View {
                 else if (back) { mode = menuFrom; menu.clear(); }
                 sync(); return true;
             case MOVE:
-                if (dir == 1 && di > 0) { Collections.swap(row, di, di - 1); di--; }
+                if (dir == 1 && di > inputs.size()) { Collections.swap(row, di, di - 1); di--; } // no pasa delante de las consolas
                 else if (dir == 2 && di < n - 1) { Collections.swap(row, di, di + 1); di++; }
                 else if ((enter && !repeat) || back) { mode = Mode.DOCK; saveRowOrder(); toast("Orden guardado"); }
                 sync(); return true;
@@ -459,7 +484,7 @@ final class StageView extends View {
     private void activate() {
         AppRepo.App a = current();
         if (a == null) return;
-        prefs.countUse(a.pkg); // "Más usadas" reordena la próxima vez que vuelvas
+        if (a.input == null) prefs.countUse(a.pkg); // "Más usadas" reordena la próxima vez que vuelvas
         host.launch(a);
     }
 
@@ -477,9 +502,10 @@ final class StageView extends View {
     private void openMenu() {
         final AppRepo.App a = current();
         if (a == null) return;
+        if (a.input != null) { activate(); return; } // consola: no tiene menú, mantener OK también la abre
         final Mode from = mode;
         menu.clear();
-        final int shown = row.size(); // se cuentan las que se ven en la fila
+        final int shown = row.size() - inputs.size(); // apps que se ven en la fila (las consolas no cuentan)
         if (from == Mode.DOCK) { // fila: solo mover / quitar
             boolean auto = !prefs.is("order", "manual");
             String orderName = prefs.is("order", "recent") ? "Más recientes" : "Más usadas";
@@ -581,7 +607,7 @@ final class StageView extends View {
     private static final float GRID_ICON = 118, GRID_ROW_H = 118 + 12 + 33, GRID_PITCH = GRID_ROW_H + 34;
     private static final float SHEET_H = 800, GRID_TOP_OFF = 50 + 60 + 34, GRID_VIEW_H = SHEET_H - GRID_TOP_OFF - 24;
 
-    private final float[] itemX = new float[Prefs.MAX_FAVS], itemW = new float[Prefs.MAX_FAVS];
+    private final float[] itemX = new float[MAX_ROW], itemW = new float[MAX_ROW];
     private float dockX, dockY, dockW, dockH, iconSize, iconW, moreX, moreW;
     private boolean banner, namesInDock;
 
@@ -595,10 +621,19 @@ final class StageView extends View {
         int n = row.size();
         tp(22, 500, 0);
         float x = 0;
-        for (int i = 0; i < n; i++) {
-            itemW[i] = namesInDock ? Math.max(iconW, tp.measureText(row.get(i).label)) : iconW;
-            itemX[i] = x;
-            x += itemW[i] + 30;
+        for (int pass = 0; pass < 2; pass++) {
+            x = 0;
+            for (int i = 0; i < n; i++) {
+                itemW[i] = namesInDock ? Math.max(iconW, tp.measureText(row.get(i).label)) : iconW;
+                itemX[i] = x;
+                x += itemW[i] + 30;
+            }
+            // con consolas encendidas la fila puede pasar de 6: si no cabe (p. ej. banners grandes), encoge
+            float room = W - 2 * 96 - 60 + 30;
+            if (pass > 0 || x <= room) break;
+            float k = (room - 30 * n) / (x - 30 * n);
+            iconSize = (float) Math.floor(iconSize * k);
+            iconW = banner ? Math.round(iconSize * 1.7f) : iconSize;
         }
         dockW = n == 0 ? 0 : 60 + x - 30;
         dockH = 48 + iconSize + (namesInDock ? 12 + 33 : 0);
