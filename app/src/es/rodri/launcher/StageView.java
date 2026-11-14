@@ -201,15 +201,22 @@ final class StageView extends View {
     }
 
     /**
-     * Entradas HDMI encendidas (cambian solas: encender o apagar la consola). Si la fila está a la vista, el foco se
-     * queda en la misma baldosa; si esa baldosa desaparece, pasa a la primera.
+     * Entradas HDMI encendidas (cambian solas: encender o apagar la consola).
+     * - Se enciende una y estás en la fila → el foco salta a ella (petición del usuario, 2026-11-14).
+     * - Si no (se apaga, o estás en un menú, moviendo, en Todas las apps o en ajustes), el foco se queda en la misma
+     *   baldosa; si esa baldosa desaparece, pasa a la primera. Al volver a Inicio el foco va a la primera igualmente.
      */
     void setInputs(List<AppRepo.App> list) {
         if (sameKeys(list, inputs)) return;
         AppRepo.App cur = inDockFocus() && di < row.size() ? row.get(di) : null;
+        AppRepo.App turnedOn = null;
+        for (AppRepo.App a : list) if (!inputs.contains(a)) { turnedOn = a; break; }
+        boolean onRow = mode == Mode.DOCK;
         inputs = list;
+        // el menú de la fila y "Mover" apuntan a posiciones que acaban de cambiar: se cierran
         if (mode == Mode.MOVE || (mode == Mode.MENU && menuFrom == Mode.DOCK)) { mode = Mode.DOCK; menu.clear(); }
         rebuildRow();
+        if (onRow && turnedOn != null) cur = turnedOn;
         int i = cur == null ? -1 : row.indexOf(cur);
         di = i < 0 ? 0 : i;
         sync();
