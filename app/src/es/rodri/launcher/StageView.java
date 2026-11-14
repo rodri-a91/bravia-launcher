@@ -454,7 +454,8 @@ final class StageView extends View {
         cancelHold();
         if (mode == Mode.DOCK) {
             if (dir == 1) di = Math.max(0, di - 1);
-            else if (dir == 2) di = Math.max(0, Math.min(n - 1, di + 1));
+            // → en la última vuelve a la primera (como Plume #246); manteniendo → se para en la última, no da vueltas
+            else if (dir == 2) di = di < n - 1 ? di + 1 : repeat ? di : 0;
             else if (dir == 3) { mode = Mode.TOP; ti = TOP_NAMES.length - 1; } // nunca empezar en "Google TV"
             else if (dir == 4) { if (g > 0) mode = Mode.GRID; }
             else if (back && di > 0) di = 0; // Atrás: a la primera app de la fila
